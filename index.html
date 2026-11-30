@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kumanda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7"></script>
+<style>
+  :root{
+    --bg:#0d1220; --rail:#0a0f1c; --panel:#121a2f; --raised:#1b2542; --line:#222d4d;
+    --text:#e8ecf7; --muted:#8c96b6; --brand:#f2c14e; --accent:#f2c14e; --danger:#ef6254;
+    --display:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{font-family:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+  .app{height:100vh;height:100dvh;display:grid;grid-template-columns:244px 360px minmax(0,1fr);overflow:hidden}
+
+  /* ---------- Butonlar ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:9px;font-weight:600;font-size:13px;transition:background .15s}
+  .btn.primary{background:var(--brand);color:#1a1405}
+  .btn.primary:hover{background:#f7cf6c}
+  .btn.ghost{background:var(--raised)}
+  .btn.ghost:hover{background:#25315a}
+  .btn.danger{background:var(--danger);color:#fff}
+  .btn:disabled{opacity:.4;cursor:default}
+  .icon-btn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .icon-btn:hover{background:#27345c;color:var(--text)}
+  .icon-btn:disabled{opacity:.35;cursor:default;background:none;color:var(--muted)}
+  .ic{display:inline-grid;place-items:center}
+  .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- Sol menü ---------- */
+  .rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .brand{display:flex;align-items:center;gap:11px;padding:20px 18px 16px;font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.015em}
+  .mark{display:flex;gap:2px;height:22px}
+  .mark i{width:4px;border-radius:1px;background:var(--c)}
+  .rail-actions{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0 14px 14px}
+  .rail-scroll{flex:1;overflow-y:auto;padding:2px 10px 10px}
+  .rail-head{display:flex;align-items:center;justify-content:space-between;padding:18px 10px 6px;color:var(--muted);font-weight:600;font-size:13px}
+  .nav-item{display:flex;align-items:center;border-radius:10px}
+  .nav-item:hover{background:var(--panel)}
+  .nav-item.on{background:var(--raised)}
+  .nav-main{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:9px 10px;text-align:left;border-radius:10px}
+  .chip{width:5px;height:20px;border-radius:2px;background:var(--c);flex:none;opacity:.55}
+  .nav-item.on .chip{opacity:1}
+  .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .ct{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .nav-item .icon-btn{width:28px;height:28px;margin-right:4px;opacity:0}
+  .nav-item:hover .icon-btn,.nav-item.on .icon-btn,.nav-item .icon-btn:focus-visible{opacity:1}
+  @media (hover:none){.nav-item .icon-btn{opacity:1}}
+  .hint{color:var(--muted);padding:6px 10px;font-size:13px}
+  .rail-foot{display:flex;gap:6px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+  .rail-foot button{flex:1;padding:8px;border-radius:8px;color:var(--muted);font-size:12.5px;font-weight:500}
+  .rail-foot button:hover{background:var(--panel);color:var(--text)}
+
+  /* ---------- Kanal paneli ---------- */
+  .channels{background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line)}
+  .ch-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+  .menu-btn{display:none}
+  .ch-title{flex:1;min-width:0}
+  .ch-title h2{font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ch-meta{color:var(--muted);font-size:12px}
+  .ch-head .btn{padding:7px 11px;font-size:12.5px}
+  .ch-tools{display:flex;gap:8px;padding:0 16px 12px}
+  .ch-tools input,.ch-tools select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-width:0}
+  .ch-tools input{flex:1}
+  .ch-tools input:focus,.ch-tools select:focus{outline:none;border-color:var(--accent)}
+  .ch-tools select{max-width:130px}
+  .ch-list{flex:1;overflow-y:auto;padding:0 8px 12px}
+  .row{display:flex;align-items:center;gap:11px;padding:7px 6px 7px 12px;border-radius:10px;cursor:pointer;position:relative}
+  .row:hover{background:#18213a}
+  .row.active{background:var(--raised)}
+  .row.active::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--accent)}
+  .logo{width:38px;height:38px;border-radius:9px;background:var(--lc,#1b2542);flex:none;display:grid;place-items:center;overflow:hidden;font-family:var(--display);font-weight:700;font-size:13px}
+  .logo.has-img{background:#eef1f8;padding:4px}
+  .logo img{width:100%;height:100%;object-fit:contain}
+  .info{flex:1;min-width:0}
+  .info .name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .info .grp{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acts{display:flex;gap:2px}
+  .row-act{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+  .row-act:hover{background:#27345c;color:var(--text)}
+  .row-act.saved{color:var(--accent)}
+  .empty{padding:40px 24px;text-align:center;color:var(--muted)}
+  .empty h3{color:var(--text);font-family:var(--display);font-size:18px;margin-bottom:6px}
+  .empty p{margin-bottom:16px}
+  .empty .btn{margin:0 3px}
+
+  /* ---------- Oynatıcı ---------- */
+  .stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:#05070d}
+  .screen{position:relative;flex:1;min-height:0;background:#000}
+  .screen video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+  .nowbar{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--rail);border-top:1px solid var(--line)}
+  .now-info{flex:1;min-width:0}
+  #nowName{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #nowGrp{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .now-ctrl{display:flex;gap:4px}
+  .loading{position:absolute;left:14px;top:14px;z-index:3;display:flex;align-items:center;gap:9px;padding:8px 13px;border-radius:999px;background:rgba(13,18,32,.88);font-size:13px}
+  .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--brand);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Yayın yokken gösterilen test kartı */
+  .testcard{position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:68% 8% 24%;background:#000}
+  .tc-bars,.tc-mid,.tc-low{filter:saturate(.85) brightness(.78)}
+  .tc-bars{background:linear-gradient(90deg,#b9b9b9 0 14.285%,#b9b800 14.285% 28.57%,#00b9b8 28.57% 42.855%,#00b900 42.855% 57.14%,#b900b8 57.14% 71.425%,#b90000 71.425% 85.71%,#0000b9 85.71% 100%)}
+  .tc-mid{background:linear-gradient(90deg,#0000b9 0 14.285%,#111 14.285% 28.57%,#b900b8 28.57% 42.855%,#111 42.855% 57.14%,#00b9b8 57.14% 71.425%,#111 71.425% 85.71%,#b9b9b9 85.71% 100%)}
+  .tc-low{background:linear-gradient(90deg,#0b2a5a 0 17%,#f2f2f2 17% 33%,#3a0b5a 33% 50%,#111 50% 100%)}
+  .tc-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,380px);background:rgba(13,18,32,.95);border:1px solid #2d3a64;border-radius:14px;padding:22px 24px}
+  .tc-msg h3{font-family:var(--display);font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
+  .tc-msg p{color:var(--muted);margin-bottom:16px}
+
+  /* ---------- Açılır menü, bildirim, pencere ---------- */
+  #pop{position:fixed;z-index:50;width:272px;background:var(--raised);border:1px solid #2d3a64;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);padding:6px}
+  .pop-title{padding:8px 10px 6px;color:var(--muted);font-size:12px;font-weight:600}
+  .pick-list{max-height:240px;overflow-y:auto}
+  .pick-item,.menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;text-align:left}
+  .pick-item:hover,.menu-item:hover{background:#27345c}
+  .pick-item .nm{font-weight:500}
+  .pick-item .ic{opacity:0;color:var(--brand)}
+  .pick-item.on .ic{opacity:1}
+  .menu-item.danger{color:#ff8a7d}
+  .pop-empty{padding:6px 10px 10px;color:var(--muted);font-size:13px}
+  .newrow{display:flex;gap:6px;padding:8px 4px 4px;border-top:1px solid var(--line);margin-top:6px}
+  .newrow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .newrow input:focus{outline:none;border-color:var(--brand)}
+  .newrow .btn{padding:8px 12px}
+
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;background:var(--raised);border:1px solid #2d3a64;padding:11px 14px 11px 16px;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);max-width:min(92vw,480px)}
+  #toast button{color:var(--brand);font-weight:700;white-space:nowrap}
+
+  dialog{margin:auto;border:1px solid #2d3a64;background:var(--raised);color:var(--text);border-radius:16px;padding:22px;width:min(92vw,420px)}
+  dialog::backdrop{background:rgba(3,6,14,.68)}
+  dialog h3{font-family:var(--display);font-size:20px;letter-spacing:-.01em;margin-bottom:16px}
+  .field{margin-bottom:14px}
+  .flabel{display:block;color:var(--muted);font-size:12.5px;font-weight:600;margin-bottom:6px}
+  dialog input[type=text],dialog textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  dialog input[type=text]:focus,dialog textarea:focus{outline:none;border-color:var(--brand)}
+  dialog textarea{height:170px;resize:vertical}
+  .swatches{display:flex;gap:8px}
+  .sw{width:30px;height:30px;border-radius:8px;background:var(--c)}
+  .sw[aria-checked=true]{outline:2px solid #fff;outline-offset:2px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+  .opt:has(input:checked){border-color:var(--brand);background:#202c4f}
+  .opt input{margin-top:3px;accent-color:var(--brand)}
+  .note{color:var(--muted)}
+  .dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+  .scrim{display:none}
+
+  @media (max-width:1180px) and (min-width:861px){
+    .app{grid-template-columns:220px 320px minmax(0,1fr)}
+  }
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+    .stage{order:1}
+    .channels{order:2;border-right:0}
+    .screen{flex:none;aspect-ratio:16/9}
+    .nowbar{padding:10px 14px}
+    .menu-btn{display:grid}
+    .rail{position:fixed;inset:0 auto 0 0;width:286px;z-index:30;transform:translateX(-100%);transition:transform .22s}
+    .app.drawer .rail{transform:none}
+    .app.drawer .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20}
+    .tc-msg{padding:14px 16px}
+    .tc-msg h3{font-size:18px}
+    .tc-msg p{margin-bottom:10px;font-size:13px}
+    #pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ---------- Yeni özellikler ---------- */
+  .rail-actions .wide{grid-column:1/-1}
+  .rail-foot{flex-wrap:wrap}
+  .rail-foot #helpBtn{flex-basis:100%}
+  .nav-item .icon-btn.spin-on svg{animation:spin .8s linear infinite}
+
+  .info .name{display:flex;align-items:center;gap:7px}
+  .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st{display:none;flex:none;width:7px;height:7px;border-radius:50%}
+  .st.ok{display:block;background:#59d38a}
+  .st.dead{display:block;background:var(--danger)}
+  .num{flex:none;width:var(--numw,26px);text-align:right;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;margin-right:-3px}
+  .grip{flex:none;width:18px;height:30px;margin-left:-8px;margin-right:-6px;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:6px;opacity:.7}
+  .grip:hover{opacity:1;background:#27345c}
+  .grip .ic svg{width:16px;height:16px;fill:currentColor;stroke:none}
+  .row.dragging{background:var(--raised);box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:2}
+  body.drag-on{user-select:none;-webkit-user-select:none;cursor:grabbing}
+  .fav-btn.on{color:var(--brand)}
+  .fav-btn.on .ic svg,#nowFav.on .ic svg{fill:currentColor}
+  #nowFav.on{color:var(--brand)}
+
+  .scanbar{display:flex;align-items:center;gap:12px;padding:0 16px 12px}
+  .scan-main{flex:1;min-width:0;font-size:12.5px;color:var(--muted)}
+  .scan-prog{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+  .scan-prog i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
+  .scanbar .btn{padding:6px 11px;font-size:12.5px}
+
+  .loading{top:auto;bottom:64px}
+  .rail-foot button{padding:8px 4px;white-space:nowrap}
+  .osd{position:absolute;left:14px;top:14px;z-index:4;display:flex;align-items:center;gap:12px;max-width:calc(100% - 200px);padding:9px 16px 9px 12px;border-radius:12px;background:rgba(13,18,32,.86);pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+  .osd.on{opacity:1;transform:none}
+  .osd-num{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;color:var(--brand);font-variant-numeric:tabular-nums}
+  .osd-num:empty{display:none}
+  .osd-txt{min-width:0;display:flex;flex-direction:column}
+  #osdName{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #osdGrp{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #osdGrp:empty{display:none}
+  .ovl{position:absolute;right:12px;top:12px;z-index:5;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .2s}
+  .screen.ui .ovl,.ovl:focus-within{opacity:1;pointer-events:auto}
+  .ovl-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(13,18,32,.86);color:var(--text)}
+  .ovl-btn:hover{background:rgba(39,52,92,.96)}
+  .ovl-btn:disabled{opacity:.4;cursor:default}
+  .screen:fullscreen{background:#000}
+  .tc-msg .btn+.btn{margin-left:6px}
+
+  .err{color:#ff8a7d;font-size:13px;margin-top:10px}
+  .note.small{font-size:12.5px;margin-top:8px}
+  dialog p{margin-bottom:8px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;align-items:center}
+  .keys span:nth-child(even){color:var(--muted)}
+  kbd{display:inline-block;background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 8px;font:600 12px var(--display);margin-right:3px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <i style="--c:#f2c14e"></i><i style="--c:#46c7d1"></i><i style="--c:#59d38a"></i><i style="--c:#e5599b"></i><i style="--c:#ef6254"></i><i style="--c:#5b7cfa"></i>
+      </span>
+      Kumanda
+    </div>
+    <div class="rail-actions">
+      <button class="btn primary" id="openFile">M3U yükle</button>
+      <button class="btn ghost" id="pasteBtn">Yapıştır</button>
+      <button class="btn ghost wide" id="urlBtn">Linkten yükle</button>
+    </div>
+    <input type="file" id="fileInput" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl,application/vnd.apple.mpegurl" hidden>
+    <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+
+    <nav class="rail-scroll" aria-label="Listeler">
+      <div class="nav-item on" id="navSrc">
+        <button class="nav-main" id="srcBtn" type="button">
+          <span class="chip" style="--c:#8c96b6"></span>
+          <span class="nm" id="srcName">Yüklenen kanallar</span>
+          <span class="ct" id="srcCount">0</span>
+        </button>
+        <button class="icon-btn" id="srcRefresh" type="button" aria-label="Linkten güncelle" title="Linkten güncelle" hidden></button>
+      </div>
+      <div class="nav-item" id="navFav">
+        <button class="nav-main" id="favBtn" type="button">
+          <span class="chip" style="--c:#f2c14e"></span>
+          <span class="nm">Favoriler</span>
+          <span class="ct" id="favCount">0</span>
+        </button>
+      </div>
+      <div class="nav-item" id="navRecent">
+        <button class="nav-main" id="recentBtn" type="button">
+          <span class="chip" style="--c:#46c7d1"></span>
+          <span class="nm">Son izlenenler</span>
+          <span class="ct" id="recentCount">0</span>
+        </button>
+      </div>
+      <div class="rail-head">
+        <span>Listelerim</span>
+        <button class="icon-btn" id="newListBtn" aria-label="Yeni liste oluştur" title="Yeni liste"></button>
+      </div>
+      <div id="lists"></div>
+      <p class="hint" id="listsEmpty">Henüz liste yok. Yukarıdaki + ile ilk listeni oluştur.</p>
+    </nav>
+
+    <div class="rail-foot">
+      <button id="backupBtn" type="button">Listeleri yedekle</button>
+      <button id="restoreBtn" type="button">Yedeği yükle</button>
+      <button id="helpBtn" type="button">Klavye kısayolları (?)</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <section class="channels" aria-label="Kanallar">
+    <div class="ch-head">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menüyü aç"></button>
+      <div class="ch-title">
+        <h2 id="viewTitle">Yüklenen kanallar</h2>
+        <div class="ch-meta" id="viewMeta"></div>
+      </div>
+      <button class="btn ghost" id="bulkAdd" hidden>Hepsini listeye ekle</button>
+      <button class="icon-btn" id="viewMenu" type="button" aria-label="Liste işlemleri" title="Liste işlemleri" data-pop-anchor></button>
+    </div>
+    <div class="ch-tools">
+      <input type="search" id="search" placeholder="Kanal ara" aria-label="Kanal ara">
+      <select id="group" aria-label="Gruba göre filtrele" hidden></select>
+    </div>
+    <div class="scanbar" id="scanbar" hidden>
+      <div class="scan-main"><div id="scanTxt"></div><div class="scan-prog"><i id="scanFill"></i></div></div>
+      <button class="btn ghost" id="scanStop" type="button">Durdur</button>
+    </div>
+    <div class="ch-list" id="chList"></div>
+  </section>
+
+  <section class="stage" aria-label="Oynatıcı">
+    <div class="screen">
+      <video id="video" controls playsinline controlslist="nofullscreen"></video>
+      <div class="testcard" id="testcard">
+        <div class="tc-bars"></div><div class="tc-mid"></div><div class="tc-low"></div>
+        <div class="tc-msg">
+          <h3 id="tcTitle">Sinyal yok</h3>
+          <p id="tcText">Soldan bir kanal seç ya da bir M3U dosyası yükle.</p>
+          <button class="btn primary" id="tcLoad">M3U yükle</button>
+          <button class="btn primary" id="tcResume" hidden>Devam et</button>
+          <button class="btn primary" id="tcRetry" hidden>Tekrar dene</button>
+        </div>
+      </div>
+      <div class="loading" id="loading" hidden><span class="spin"></span><span id="loadingTxt">Bağlanıyor…</span></div>
+      <div class="osd" id="osd" aria-live="polite"><span class="osd-num" id="osdNum"></span><span class="osd-txt"><span id="osdName"></span><span id="osdGrp"></span></span></div>
+      <div class="ovl" id="ovl" hidden>
+        <button class="ovl-btn" id="backBtn" type="button" aria-label="Son kanala dön" title="Son kanala dön (B)" disabled></button>
+        <button class="ovl-btn" id="setBtn" type="button" aria-label="Kalite, ses ve altyazı" title="Kalite · Ses · Altyazı" data-pop-anchor></button>
+        <button class="ovl-btn" id="pipBtn" type="button" aria-label="Küçük pencerede oynat" title="Picture-in-Picture (P)"></button>
+        <button class="ovl-btn" id="fsBtn" type="button" aria-label="Tam ekran" title="Tam ekran (F)"></button>
+      </div>
+    </div>
+    <div class="nowbar">
+      <div class="now-info">
+        <div id="nowName">Kanal seçilmedi</div>
+        <div id="nowGrp"></div>
+      </div>
+      <div class="now-ctrl">
+        <button class="icon-btn" id="prevBtn" aria-label="Önceki kanal" disabled></button>
+        <button class="icon-btn" id="nextBtn" aria-label="Sonraki kanal" disabled></button>
+        <button class="icon-btn" id="nowFav" aria-label="Favorilere ekle" title="Favorilere ekle (S)" disabled></button>
+        <button class="icon-btn pick-btn" id="nowAdd" aria-label="Listeye ekle" disabled></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="pop" hidden></div>
+<div id="toast" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Yardımcılar ---------- */
+  const $ = s => document.querySelector(s);
+  const COLORS = ['#f2c14e', '#46c7d1', '#59d38a', '#e5599b', '#ef6254', '#5b7cfa'];
+  const PAGE = 120;
+  const MAX_RECENT = 50;
+  const MAX_RETRY = 3;
+
+  const ICONS = {
+    plus:  '<path d="M12 5v14M5 12h14"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>',
+    more:  '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    prev:  '<path d="M15 5l-7 7 7 7"/>',
+    next:  '<path d="M9 5l7 7-7 7"/>',
+    menu:  '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    star:  '<path d="M12 3.6l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8-4.2-4.1 5.8-.9z"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    pip:   '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1"/>',
+    full:  '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    tune:  '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    back:  '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    grip:  '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>'
+  };
+  function icon(name) {
+    const s = document.createElement('span');
+    s.className = 'ic';
+    s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+    return s;
+  }
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n[k] = v;
+      else n.setAttribute(k, v);
+    }
+    for (const k of kids) {
+      if (k == null || k === false) continue;
+      n.append(k.nodeType ? k : document.createTextNode(k));
+    }
+    return n;
+  }
+  const isDirectUrl = u => /\.(mp4|mkv|ts|avi|webm|mp3|aac|ogg|flv)(\?|#|$)/i.test(u);
+
+  /* ---------- Kayıt: listeler/favoriler/geçmiş (localStorage) ---------- */
+  const KEY = 'kumanda.v1';
+  let store = { lists: [], favs: [], recent: [], view: 'source', proxy: '', lastUrl: '' };
+  let storageWarned = false;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.lists)) store = Object.assign(store, p);
+    }
+  } catch (e) {}
+  if (!Array.isArray(store.favs)) store.favs = [];
+  if (!Array.isArray(store.recent)) store.recent = [];
+
+  let savedUrls = new Set();
+  let favUrls = new Set();
+  function rebuildSaved() {
+    savedUrls = new Set(store.lists.flatMap(l => l.channels.map(c => c.url)));
+    favUrls = new Set(store.favs.map(c => c.url));
+  }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(store)); }
+    catch (e) {
+      if (!storageWarned) {
+        storageWarned = true;
+        toast('Tarayıcı kaydetmeye izin vermiyor. Listeler yalnızca bu oturumda kalır.');
+      }
+    }
+  }
+  function save() { rebuildSaved(); persist(); }
+  rebuildSaved();
+
+  /* ---------- Kayıt: yüklenen M3U kaynağı (IndexedDB, büyük listeler için) ---------- */
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('IndexedDB yok'));
+    const r = indexedDB.open('kumanda', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  async function kvGet(k) {
+    try {
+      const d = await db();
+      return await new Promise((res, rej) => {
+        const q = d.transaction('kv').objectStore('kv').get(k);
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => rej(q.error);
+      });
+    } catch (e) { return undefined; }
+  }
+  async function kvSet(k, v) {
+    try {
+      const d = await db();
+      await new Promise((res, rej) => {
+        const t = d.transaction('kv', 'readwrite');
+        t.objectStore('kv').put(v, k);
+        t.oncomplete = res;
+        t.onerror = t.onabort = () => rej(t.error);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  let srcTimer, srcWarned = false;
+  function saveSource() {
+    clearTimeout(srcTimer);
+    srcTimer = setTimeout(async () => {
+      const ok = await kvSet('source', source);
+      if (!ok && !srcWarned) {
+        srcWarned = true;
+        toast('Tarayıcı yüklenen kanalları saklamaya izin vermiyor. Sayfa yenilenince liste kaybolur.');
+      }
+    }, 250);
+  }
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const listById = id => store.lists.find(l => l.id === id);
+  const nextColor = () => COLORS[store.lists.length % COLORS.length];
+
+  /* ---------- Durum ---------- */
+  let source = { name: '', channels: [], url: '', proxy: '' };
+  let view = 'source';              // 'source' | 'fav' | 'recent' | liste id
+  let shown = [];
+  let rendered = 0;
+  let current = null;
+  let hls = null;
+  let playToken = 0;
+  let numMap = new Map();           // kanal nesnesi -> görünümdeki sıra numarası
+  const health = new Map();         // url -> 'ok' | 'dead' (tarama sonuçları, oturum boyunca)
+
+  // Favoriler, düzenlenebilir bir liste gibi davranır
+  const favList = {
+    id: 'fav', name: 'Favoriler',
+    get channels() { return store.favs; },
+    set channels(v) { store.favs = v; }
+  };
+  const userList = id => (id === 'fav' ? favList : listById(id));
+  const currentChannels = () => {
+    if (view === 'source') return source.channels;
+    if (view === 'recent') return store.recent;
+    const l = userList(view);
+    return l ? l.channels : [];
+  };
+  function viewName() {
+    if (view === 'source') return source.name || 'Yüklenen kanallar';
+    if (view === 'recent') return 'Son izlenenler';
+    const l = userList(view);
+    return l ? l.name : '';
+  }
+  function setViewChannels(arr) {
+    if (view === 'source') { source.channels = arr; saveSource(); }
+    else if (view === 'recent') store.recent = arr;
+    else { const l = userList(view); if (l) l.channels = arr; }
+    save();
+  }
+  const filterActive = () => searchEl.value.trim() !== '' || groupEl.value !== '';
+
+  /* ---------- Elemanlar ---------- */
+  const app = $('#app');
+  const chList = $('#chList');
+  const searchEl = $('#search');
+  const groupEl = $('#group');
+  const video = $('#video');
+  const listsEl = $('#lists');
+  const pop = $('#pop');
+  const dlg = $('#dlg');
+  const screenEl = $('.screen');
+
+  $('#newListBtn').append(icon('plus'));
+  $('#menuBtn').append(icon('menu'));
+  $('#prevBtn').append(icon('prev'));
+  $('#nextBtn').append(icon('next'));
+  $('#viewMenu').append(icon('more'));
+  $('#srcRefresh').append(icon('refresh'));
+  $('#backBtn').append(icon('back'));
+  $('#setBtn').append(icon('tune'));
+  $('#pipBtn').append(icon('pip'));
+  $('#fsBtn').append(icon('full'));
+  setSavedIcon($('#nowAdd'), false);
+  setFavIcon($('#nowFav'), false);
+
+  /* ---------- M3U ayrıştırma ---------- */
+  function sepComma(line) {
+    let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') q = !q;
+      else if (c === ',' && !q) return i;
+    }
+    return -1;
+  }
+  function attr(s, key) {
+    const m = s.match(new RegExp(key + '="([^"]*)"', 'i'));
+    return m ? m[1].trim() : '';
+  }
+  function parseM3U(text) {
+    const out = [];
+    let cur = null, grp = '';
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith('#EXTINF:')) {
+        const i = sepComma(line);
+        const attrs = i > -1 ? line.slice(0, i) : line;
+        const name = (i > -1 ? line.slice(i + 1).trim() : '') || attr(attrs, 'tvg-name') || 'İsimsiz';
+        cur = { name, url: '', logo: attr(attrs, 'tvg-logo'), group: attr(attrs, 'group-title') || grp };
+        grp = '';
+      } else if (line.startsWith('#EXTGRP:')) {
+        grp = line.slice(8).trim();
+      } else if (!line.startsWith('#')) {
+        if (cur) { cur.url = line; out.push(cur); cur = null; }
+        else if (/^(https?|rtmp|rtsp):\/\//i.test(line)) {
+          let nm = 'İsimsiz';
+          try { nm = decodeURIComponent(line.split('?')[0].split('/').pop() || 'İsimsiz'); } catch (e) {}
+          out.push({ name: nm, url: line, logo: '', group: '' });
+        }
+      }
+    }
+    return out;
+  }
+  function toM3U(list) {
+    const q = s => (s || '').replace(/"/g, "'");
+    return '#EXTM3U\n' + list.channels.map(c =>
+      `#EXTINF:-1 tvg-logo="${q(c.logo)}" group-title="${q(c.group)}",${c.name}\n${c.url}`
+    ).join('\n') + '\n';
+  }
+  function download(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = el('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  /* ---------- Bildirim ---------- */
+  let toastTimer;
+  function toast(msg, action) {
+    const t = $('#toast');
+    t.innerHTML = '';
+    t.append(el('span', {}, msg));
+    if (action) {
+      const b = el('button', { type: 'button' }, action.label);
+      b.onclick = () => { t.hidden = true; action.fn(); };
+      t.append(b);
+    }
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, action ? 8000 : Math.min(9000, Math.max(3600, msg.length * 55)));
+  }
+
+  /* ---------- Açılır pencere (popover) ---------- */
+  function showPop(anchor, content) {
+    pop.innerHTML = '';
+    pop.append(content);
+    pop._anchor = anchor;
+    pop.style.visibility = 'hidden';
+    pop.hidden = false;
+    const r = anchor.getBoundingClientRect();
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const left = Math.min(Math.max(8, r.right - pw), innerWidth - pw - 8);
+    let top = r.bottom + 6;
+    if (top + ph > innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+    pop.style.visibility = '';
+  }
+  function closePop() { pop.hidden = true; pop._anchor = null; }
+  document.addEventListener('pointerdown', e => {
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-pop-anchor]')) closePop();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closePop(); app.classList.remove('drawer'); }
+  });
+  window.addEventListener('resize', closePop);
+  chList.addEventListener('scroll', closePop, { passive: true });
+
+  function openMenu(anchor, items) {
+    if (!pop.hidden && pop._anchor === anchor) return closePop();
+    const wrap = el('div');
+    items.forEach(it => {
+      const b = el('button', { type: 'button', class: 'menu-item' + (it.danger ? ' danger' : '') }, it.label);
+      b.onclick = () => { closePop(); it.fn(); };
+      wrap.append(b);
+    });
+    showPop(anchor, wrap);
+  }
+
+  /* Listeye ekleme seçici */
+  function openPicker(anchor, chans, afterChange) {
+    if (!pop.hidden && pop._anchor === anchor) return closePop();
+    const single = chans.length === 1;
+    const build = () => {
+      const wrap = el('div');
+      wrap.append(el('div', { class: 'pop-title' }, single ? 'Listeye ekle' : chans.length + ' kanalı listeye ekle'));
+      if (!store.lists.length) {
+        wrap.append(el('div', { class: 'pop-empty' }, 'Henüz listen yok. Aşağıdan ilkini oluştur.'));
+      } else {
+        const box = el('div', { class: 'pick-list' });
+        store.lists.forEach(l => {
+          const has = single && l.channels.some(c => c.url === chans[0].url);
+          const b = el('button', { type: 'button', class: 'pick-item' + (has ? ' on' : '') },
+            el('span', { class: 'chip', style: '--c:' + l.color }),
+            el('span', { class: 'nm' }, l.name),
+            icon('check'));
+          b.onclick = () => {
+            if (single) {
+              if (has) l.channels = l.channels.filter(c => c.url !== chans[0].url);
+              else addChannels(l, chans);
+              save(); renderRail(); afterChange && afterChange();
+              if (view === l.id) applyFilter();
+              pop.replaceChildren(build());
+            } else {
+              const n = addChannels(l, chans);
+              save(); renderRail(); afterChange && afterChange();
+              closePop();
+              toast(n + ' kanal “' + l.name + '” listesine eklendi');
+            }
+          };
+          box.append(b);
+        });
+        wrap.append(box);
+      }
+      const inp = el('input', { type: 'text', maxlength: '40', placeholder: 'Yeni liste adı', 'aria-label': 'Yeni liste adı' });
+      const go = el('button', { type: 'button', class: 'btn primary' }, 'Oluştur');
+      const create = () => {
+        const name = inp.value.trim();
+        if (!name) { inp.focus(); return; }
+        const l = createList(name, nextColor(), chans);
+        closePop();
+        afterChange && afterChange();
+        toast('“' + l.name + '” oluşturuldu, ' + l.channels.length + ' kanal eklendi');
+      };
+      go.onclick = create;
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); create(); } };
+      wrap.append(el('div', { class: 'newrow' }, inp, go));
+      return wrap;
+    };
+    showPop(anchor, build());
+  }
+
+  /* ---------- Liste işlemleri ---------- */
+  function addChannels(l, chans) {
+    const have = new Set(l.channels.map(c => c.url));
+    let n = 0;
+    chans.forEach(c => {
+      if (!c.url || have.has(c.url)) return;
+      have.add(c.url);
+      l.channels.push({ name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' });
+      n++;
+    });
+    return n;
+  }
+  function createList(name, color, chans) {
+    const l = { id: uid(), name, color, channels: [] };
+    if (chans) addChannels(l, chans);
+    store.lists.push(l);
+    save();
+    setView(l.id);
+    return l;
+  }
+
+  /* ---------- Pencere (dialog) ---------- */
+  function modal({ title, build, confirmText = 'Kaydet', danger = false, hideCancel = false, onSubmit }) {
+    dlg.innerHTML = '';
+    const form = el('form');
+    form.append(el('h3', {}, title));
+    const body = el('div');
+    build(body);
+    form.append(body);
+    const actions = el('div', { class: 'dlg-actions' });
+    if (!hideCancel) {
+      const cancel = el('button', { type: 'button', class: 'btn ghost' }, 'Vazgeç');
+      cancel.onclick = () => dlg.close();
+      actions.append(cancel);
+    }
+    actions.append(el('button', { type: 'submit', class: 'btn ' + (danger ? 'danger' : 'primary') }, confirmText));
+    form.append(actions);
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (onSubmit() !== false) dlg.close();
+    };
+    dlg.append(form);
+    dlg.showModal();
+    const first = form.querySelector('input[type=text],textarea');
+    if (first) first.focus();
+  }
+  const field = (label, node) => el('div', { class: 'field' }, el('span', { class: 'flabel' }, label), node);
+  function swatchPicker(selected) {
+    let value = selected;
+    const node = el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Renk' });
+    COLORS.forEach(c => {
+      const b = el('button', { type: 'button', class: 'sw', style: '--c:' + c, role: 'radio', 'aria-checked': String(c === value), 'aria-label': 'Renk ' + c });
+      b.onclick = () => {
+        value = c;
+        node.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      };
+      node.append(b);
+    });
+    return { node, get: () => value };
+  }
+
+  function newListDialog(opts = {}) {
+    const fixed = opts.channels;
+    const hasSrc = source.channels.length > 0;
+    let nameInp, sw;
+    modal({
+      title: 'Yeni liste',
+      confirmText: 'Oluştur',
+      build(b) {
+        nameInp = el('input', { type: 'text', maxlength: '40', placeholder: 'Örn. Haber kanalları', 'aria-label': 'Liste adı',
+          value: opts.name || (hasSrc && !fixed ? source.name : '') });
+        b.append(field('Liste adı', nameInp));
+        sw = swatchPicker(nextColor());
+        b.append(field('Renk', sw.node));
+        if (fixed) {
+          b.append(el('p', { class: 'note' }, fixed.length + ' kanal bu listeye eklenecek.'));
+        } else if (hasSrc) {
+          const opt = (val, text, checked) => el('label', { class: 'opt' },
+            el('input', { type: 'radio', name: 'mode', value: val, ...(checked ? { checked: '' } : {}) }),
+            el('span', {}, text));
+          b.append(
+            opt('all', 'Yüklenen ' + source.channels.length + ' kanalın tamamını ekle', true),
+            opt('empty', 'Boş liste oluştur, kanalları sonra ekleyeceğim', false)
+          );
+        }
+      },
+      onSubmit() {
+        const name = nameInp.value.trim();
+        if (!name) { nameInp.focus(); return false; }
+        const mode = dlg.querySelector('input[name=mode]:checked');
+        let chans = fixed;
+        if (!chans && mode && mode.value === 'all') chans = source.channels;
+        const l = createList(name, sw.get(), chans);
+        toast('“' + l.name + '” oluşturuldu' + (chans ? ', ' + l.channels.length + ' kanal eklendi' : ''));
+      }
+    });
+  }
+  function editListDialog(l) {
+    let nameInp, sw;
+    modal({
+      title: 'Listeyi düzenle',
+      build(b) {
+        nameInp = el('input', { type: 'text', maxlength: '40', value: l.name, 'aria-label': 'Liste adı' });
+        b.append(field('Liste adı', nameInp));
+        sw = swatchPicker(l.color);
+        b.append(field('Renk', sw.node));
+      },
+      onSubmit() {
+        const name = nameInp.value.trim();
+        if (!name) { nameInp.focus(); return false; }
+        l.name = name; l.color = sw.get();
+        save(); renderRail(); updateHead(); applyAccent();
+      }
+    });
+  }
+  function deleteListDialog(l) {
+    modal({
+      title: 'Listeyi sil',
+      confirmText: 'Sil',
+      danger: true,
+      build(b) {
+        b.append(el('p', { class: 'note' }, '“' + l.name + '” listesi silinecek. İçindeki ' + l.channels.length + ' kanal bu listeden kalkar, yüklediğin M3U dosyası etkilenmez.'));
+      },
+      onSubmit() {
+        store.lists = store.lists.filter(x => x.id !== l.id);
+        save();
+        if (view === l.id) setView('source'); else { renderRail(); refreshSaved(); }
+        toast('“' + l.name + '” silindi');
+      }
+    });
+  }
+  function renameDialog(ch, row) {
+    let inp;
+    modal({
+      title: 'Kanalı yeniden adlandır',
+      build(b) {
+        inp = el('input', { type: 'text', maxlength: '120', value: ch.name, 'aria-label': 'Kanal adı' });
+        b.append(field('Kanal adı', inp));
+        setTimeout(() => inp.select(), 0);
+      },
+      onSubmit() {
+        const n = inp.value.trim();
+        if (!n) { inp.focus(); return false; }
+        ch.name = n;
+        save();
+        const nt = row && row.querySelector('.nt');
+        if (nt) nt.textContent = n;
+        if (current && current.url === ch.url) {
+          $('#nowName').textContent = n;
+          document.title = n + ' · Kumanda';
+        }
+      }
+    });
+  }
+  function pasteDialog() {
+    let ta;
+    modal({
+      title: 'M3U içeriğini yapıştır',
+      confirmText: 'Yükle',
+      build(b) {
+        ta = el('textarea', { placeholder: '#EXTM3U\n#EXTINF:-1,Kanal adı\nhttps://…', 'aria-label': 'M3U içeriği' });
+        b.append(ta);
+      },
+      onSubmit() {
+        const t = ta.value.trim();
+        if (!t) { ta.focus(); return false; }
+        loadM3U(t, 'Yapıştırılan liste');
+      }
+    });
+  }
+  function helpDialog() {
+    modal({
+      title: 'Klavye kısayolları',
+      confirmText: 'Kapat',
+      hideCancel: true,
+      build(b) {
+        const rows = [
+          ['↑  ↓', 'Önceki / sonraki kanal'],
+          ['0–9', 'Kanal numarasına atla (Enter ile hemen git)'],
+          ['B  ⌫', 'Son izlenen kanala dön'],
+          ['F', 'Tam ekran'],
+          ['M', 'Sesi kapat / aç'],
+          ['P', 'Picture-in-Picture'],
+          ['S', 'Favorilere ekle / çıkar'],
+          ['/', 'Kanal aramaya git'],
+          ['Esc', 'Aramadan çık, menüyü kapat'],
+          ['?', 'Bu pencere']
+        ];
+        const g = el('div', { class: 'keys' });
+        rows.forEach(([k, d]) => g.append(el('span', {}, ...k.split('  ').map(x => el('kbd', {}, x))), el('span', {}, d)));
+        b.append(g, el('p', { class: 'note small' }, 'Numara, açık olan listedeki sıraya göredir (kanal satırının solundaki sayı).'));
+      },
+      onSubmit() {}
+    });
+  }
+
+  /* ---------- Yükleme ---------- */
+  function applySource(chans, name, url, proxy) {
+    source = { name: name || 'Yüklenen kanallar', channels: chans, url: url || '', proxy: proxy || '' };
+    saveSource();
+    setView('source');
+  }
+  function loadM3U(text, name) {
+    const chans = parseM3U(text);
+    if (!chans.length) {
+      toast('Kanal bulunamadı. İçeriğin M3U biçiminde olduğundan emin ol.');
+      return false;
+    }
+    applySource(chans, name);
+    toast(chans.length + ' kanal yüklendi', { label: 'Listeye kaydet', fn: () => newListDialog() });
+    return true;
+  }
+  $('#openFile').onclick = () => $('#fileInput').click();
+  $('#tcLoad').onclick = () => $('#fileInput').click();
+  $('#pasteBtn').onclick = pasteDialog;
+  $('#fileInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => loadM3U(String(ev.target.result), f.name.replace(/\.(m3u8?|txt)$/i, ''));
+    r.onerror = () => toast('Dosya okunamadı');
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  /* ---------- Linkten yükle / güncelle ---------- */
+  async function fetchM3U(url, proxy) {
+    const target = proxy
+      ? (proxy.includes('{url}') ? proxy.replace('{url}', encodeURIComponent(url)) : proxy + encodeURIComponent(url))
+      : url;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const res = await fetch(target, { signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.text();
+    } finally { clearTimeout(t); }
+  }
+  function fetchErrMsg(err, url) {
+    if (err && err.message === 'EMPTY') return 'Adresten kanal alınamadı. İçerik M3U biçiminde değil.';
+    if (location.protocol === 'https:' && /^http:/i.test(url)) return 'Bu sayfa https ile açıldığı için tarayıcı http:// adreslerine istek göndermiyor. https:// ile başlayan bir adres dene ya da dosyayı indirip yükle.';
+    if (err && err.name === 'AbortError') return 'Sunucu 30 saniyede yanıt vermedi.';
+    if (err && /^HTTP /.test(err.message)) return 'Sunucu hata döndürdü (' + err.message + '). Bağlantıyı kontrol et.';
+    return 'Bağlantı kurulamadı. Sunucu tarayıcıdan erişime (CORS) izin vermiyor olabilir. Dosyayı indirip “M3U yükle” ile ekleyebilir ya da bir proxy adresi girebilirsin.';
+  }
+  function nameFromUrl(u) {
+    try {
+      const x = new URL(u);
+      const f = x.pathname.split('/').pop();
+      if (/\.m3u8?$/i.test(f)) return decodeURIComponent(f).replace(/\.m3u8?$/i, '');
+      return x.hostname;
+    } catch (e) { return 'Linkten yüklenen'; }
+  }
+  async function loadFromUrl(url, proxy) {
+    const text = await fetchM3U(url, proxy);
+    const chans = parseM3U(text);
+    if (!chans.length) throw new Error('EMPTY');
+    applySource(chans, nameFromUrl(url), url, proxy);
+    store.lastUrl = url; store.proxy = proxy || '';
+    persist();
+    toast(chans.length + ' kanal yüklendi. Güncellemek için kaynağın yanındaki ↻ simgesine dokun.', { label: 'Listeye kaydet', fn: () => newListDialog() });
+  }
+  function urlDialog() {
+    let urlInp, proxyInp, errEl;
+    modal({
+      title: 'Linkten yükle',
+      confirmText: 'Yükle',
+      build(b) {
+        urlInp = el('input', { type: 'text', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://…/liste.m3u',
+          'aria-label': 'M3U bağlantısı', value: source.url || store.lastUrl || '' });
+        proxyInp = el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://proxy.örnek.com/?url=',
+          'aria-label': 'CORS proxy adresi', value: store.proxy || '' });
+        errEl = el('p', { class: 'err' });
+        errEl.hidden = true;
+        b.append(field('M3U bağlantısı', urlInp), field('CORS proxy (isteğe bağlı)', proxyInp),
+          el('p', { class: 'note small' }, 'Bağlantı yalnızca bu tarayıcıda saklanır. Sonra tek dokunuşla güncelleyebilirsin. Sunucu tarayıcı erişimine izin vermiyorsa proxy adresi gerekir.'),
+          errEl);
+      },
+      onSubmit() {
+        const u = urlInp.value.trim();
+        if (!/^https?:\/\//i.test(u)) {
+          errEl.textContent = 'http:// ya da https:// ile başlayan bir adres gir.';
+          errEl.hidden = false; urlInp.focus();
+          return false;
+        }
+        const btn = dlg.querySelector('button[type=submit]');
+        btn.disabled = true; btn.textContent = 'Yükleniyor…'; errEl.hidden = true;
+        loadFromUrl(u, proxyInp.value.trim())
+          .then(() => dlg.close())
+          .catch(err => {
+            btn.disabled = false; btn.textContent = 'Yükle';
+            errEl.textContent = fetchErrMsg(err, u);
+            errEl.hidden = false;
+          });
+        return false;
+      }
+    });
+  }
+  let refreshing = false;
+  async function refreshSource() {
+    if (!source.url) return toast('Bu kaynak bir linkten yüklenmemiş');
+    if (refreshing) return;
+    refreshing = true;
+    $('#srcRefresh').classList.add('spin-on');
+    try {
+      const text = await fetchM3U(source.url, source.proxy);
+      const chans = parseM3U(text);
+      if (!chans.length) throw new Error('EMPTY');
+      const old = new Set(source.channels.map(c => c.url));
+      const now = new Set(chans.map(c => c.url));
+      const added = [...now].filter(u => !old.has(u)).length;
+      const removed = [...old].filter(u => !now.has(u)).length;
+      source.channels = chans;
+      saveSource();
+      if (view === 'source') setView('source'); else renderRail();
+      toast('Güncellendi: ' + chans.length + ' kanal (' + added + ' yeni, ' + removed + ' kalkan)');
+    } catch (err) {
+      toast(fetchErrMsg(err, source.url));
+    } finally {
+      refreshing = false;
+      $('#srcRefresh').classList.remove('spin-on');
+    }
+  }
+  $('#urlBtn').onclick = urlDialog;
+  $('#srcRefresh').onclick = refreshSource;
+
+  /* Yedekle / geri yükle */
+  $('#backupBtn').onclick = () => {
+    if (!store.lists.length && !store.favs.length) return toast('Yedeklenecek liste yok');
+    download('kumanda-listeler.json', JSON.stringify({ app: 'kumanda', version: 2, lists: store.lists, favorites: store.favs }, null, 2), 'application/json');
+  };
+  $('#restoreBtn').onclick = () => $('#restoreInput').click();
+  $('#restoreInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const data = JSON.parse(String(ev.target.result));
+        if (!data || !Array.isArray(data.lists)) throw 0;
+        let n = 0, nf = 0;
+        data.lists.forEach(l => {
+          if (!l || typeof l.name !== 'string' || !Array.isArray(l.channels)) return;
+          const nl = { id: uid(), name: l.name, color: COLORS.includes(l.color) ? l.color : nextColor(), channels: [] };
+          addChannels(nl, l.channels.filter(c => c && typeof c.url === 'string' && typeof c.name === 'string'));
+          store.lists.push(nl); n++;
+        });
+        if (Array.isArray(data.favorites)) {
+          const have = new Set(store.favs.map(c => c.url));
+          data.favorites.forEach(c => {
+            if (!c || typeof c.url !== 'string' || typeof c.name !== 'string' || have.has(c.url)) return;
+            have.add(c.url);
+            store.favs.push({ name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' });
+            nf++;
+          });
+        }
+        save(); renderRail(); refreshSaved();
+        toast(n + ' liste' + (nf ? ' ve ' + nf + ' favori' : '') + ' geri yüklendi');
+      } catch (err) { toast('Bu dosya geçerli bir yedek değil'); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  /* ---------- Sol menü çizimi ---------- */
+  function renderRail() {
+    $('#srcName').textContent = source.name || 'Yüklenen kanallar';
+    $('#srcCount').textContent = source.channels.length;
+    $('#favCount').textContent = store.favs.length;
+    $('#recentCount').textContent = store.recent.length;
+    $('#srcRefresh').hidden = !source.url;
+    $('#navSrc').classList.toggle('on', view === 'source');
+    $('#navFav').classList.toggle('on', view === 'fav');
+    $('#navRecent').classList.toggle('on', view === 'recent');
+    listsEl.innerHTML = '';
+    store.lists.forEach(l => {
+      const item = el('div', { class: 'nav-item' + (view === l.id ? ' on' : '') });
+      const main = el('button', { class: 'nav-main', type: 'button' },
+        el('span', { class: 'chip', style: '--c:' + l.color }),
+        el('span', { class: 'nm' }, l.name),
+        el('span', { class: 'ct' }, String(l.channels.length)));
+      main.onclick = () => setView(l.id);
+      const more = el('button', { class: 'icon-btn', type: 'button', 'aria-label': l.name + ' işlemleri', 'data-pop-anchor': '' });
+      more.append(icon('more'));
+      more.onclick = () => openMenu(more, [
+        { label: 'Adı ve rengi düzenle', fn: () => editListDialog(l) },
+        { label: 'M3U olarak indir', fn: () => l.channels.length ? download(l.name + '.m3u', toM3U(l), 'audio/x-mpegurl') : toast('Liste boş') },
+        { label: 'Listeyi sil', danger: true, fn: () => deleteListDialog(l) }
+      ]);
+      item.append(main, more);
+      listsEl.append(item);
+    });
+    $('#listsEmpty').hidden = store.lists.length > 0;
+  }
+  $('#srcBtn').onclick = () => setView('source');
+  $('#favBtn').onclick = () => setView('fav');
+  $('#recentBtn').onclick = () => setView('recent');
+  $('#newListBtn').onclick = () => newListDialog();
+  $('#helpBtn').onclick = helpDialog;
+
+  /* ---------- Görünüm ---------- */
+  function applyAccent() {
+    const l = listById(view);
+    app.style.setProperty('--accent', l ? l.color : '#f2c14e');
+  }
+  function setView(v) {
+    view = v;
+    store.view = v;
+    persist();
+    searchEl.value = '';
+    app.classList.remove('drawer');
+    closePop();
+    rebuildGroups();
+    applyAccent();
+    renderRail();
+    applyFilter();
+  }
+  function rebuildGroups() {
+    const gs = [...new Set(currentChannels().map(c => c.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    groupEl.innerHTML = '';
+    groupEl.append(new Option('Tüm gruplar', ''));
+    gs.forEach(g => groupEl.append(new Option(g, g)));
+    groupEl.value = '';
+    groupEl.hidden = gs.length < 2;
+  }
+  function applyFilter() {
+    const all = currentChannels();
+    numMap = new Map(all.map((c, i) => [c, i + 1]));
+    chList.style.setProperty('--numw', (String(all.length).length * 7 + 6) + 'px');
+    const q = searchEl.value.trim().toLocaleLowerCase('tr');
+    const g = groupEl.value;
+    shown = all.filter(c => (!g || c.group === g) && (!q || c.name.toLocaleLowerCase('tr').includes(q)));
+    renderChannels();
+    updateHead();
+  }
+  function refreshView() { rebuildGroups(); applyFilter(); renderRail(); refreshSaved(); }
+  function updateHead() {
+    $('#viewTitle').textContent = viewName();
+    const total = currentChannels().length;
+    $('#viewMeta').textContent = total
+      ? (shown.length === total ? total + ' kanal' : shown.length + ' / ' + total + ' kanal')
+      : '';
+    $('#bulkAdd').hidden = !(view === 'source' && shown.length > 0);
+  }
+  let searchTimer;
+  searchEl.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(applyFilter, 120); });
+  searchEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { clearTimeout(searchTimer); applyFilter(); if (shown[0]) { play(shown[0]); searchEl.blur(); } }
+    else if (e.key === 'Escape') {
+      if (searchEl.value) { searchEl.value = ''; applyFilter(); } else searchEl.blur();
+    }
+  });
+  groupEl.addEventListener('change', applyFilter);
+  $('#bulkAdd').onclick = e => {
+    const b = e.currentTarget;
+    b.setAttribute('data-pop-anchor', '');
+    openPicker(b, shown.slice(), refreshSaved);
+  };
+  $('#menuBtn').onclick = () => app.classList.add('drawer');
+  $('#scrim').onclick = () => app.classList.remove('drawer');
+
+  /* ---------- Kanal listesi çizimi ---------- */
+  function emptyState() {
+    const box = el('div', { class: 'empty' });
+    if (currentChannels().length) {
+      box.append(el('h3', {}, 'Sonuç yok'), el('p', {}, 'Aramayı ya da grup filtresini değiştir.'));
+    } else if (view === 'source') {
+      const open = el('button', { class: 'btn primary', type: 'button' }, 'M3U yükle');
+      open.onclick = () => $('#fileInput').click();
+      const paste = el('button', { class: 'btn ghost', type: 'button' }, 'Yapıştır');
+      paste.onclick = pasteDialog;
+      const url = el('button', { class: 'btn ghost', type: 'button' }, 'Linkten yükle');
+      url.onclick = urlDialog;
+      box.append(el('h3', {}, 'Henüz kanal yok'), el('p', {}, 'Bir M3U dosyası yükle, linkini gir ya da içeriğini yapıştır.'), open, paste, url);
+    } else if (view === 'fav') {
+      box.append(el('h3', {}, 'Henüz favori yok'),
+        el('p', {}, 'Kanal satırındaki yıldıza dokunarak favorilerine ekleyebilirsin.'));
+      if (source.channels.length) {
+        const go = el('button', { class: 'btn primary', type: 'button' }, 'Yüklenen kanallara git');
+        go.onclick = () => setView('source');
+        box.append(go);
+      }
+    } else if (view === 'recent') {
+      box.append(el('h3', {}, 'Henüz kanal izlemedin'), el('p', {}, 'İzlediğin kanallar burada, en yenisi üstte olacak şekilde listelenir.'));
+    } else {
+      box.append(el('h3', {}, 'Bu liste boş'),
+        el('p', {}, 'Yüklenen kanallar görünümünde her kanalın yanındaki + ile bu listeye kanal ekleyebilirsin.'));
+      if (source.channels.length) {
+        const go = el('button', { class: 'btn primary', type: 'button' }, 'Yüklenen kanallara git');
+        go.onclick = () => setView('source');
+        box.append(go);
+      }
+    }
+    return box;
+  }
+  function renderChannels() {
+    chList.innerHTML = '';
+    chList.scrollTop = 0;
+    rendered = 0;
+    if (!shown.length) { chList.append(emptyState()); return; }
+    appendChunk();
+  }
+  function appendChunk() {
+    const end = Math.min(rendered + PAGE, shown.length);
+    const frag = document.createDocumentFragment();
+    for (let i = rendered; i < end; i++) frag.append(makeRow(shown[i]));
+    chList.append(frag);
+    rendered = end;
+  }
+  chList.addEventListener('scroll', () => {
+    if (rendered < shown.length && chList.scrollTop + chList.clientHeight > chList.scrollHeight - 600) appendChunk();
+  });
+  function revealChannel(ch, block = 'center') {
+    const i = shown.findIndex(c => c.url === ch.url);
+    if (i < 0) return;
+    while (i >= rendered) appendChunk();
+    const row = chList.children[i];
+    if (row) row.scrollIntoView({ block });
+  }
+
+  function hashColor(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return COLORS[Math.abs(h) % COLORS.length];
+  }
+  function makeLogo(ch) {
+    const d = el('div', { class: 'logo' });
+    const initials = () => {
+      d.classList.remove('has-img');
+      d.textContent = ch.name.trim().slice(0, 2).toLocaleUpperCase('tr');
+      d.style.setProperty('--lc', hashColor(ch.name) + '33');
+      d.style.color = hashColor(ch.name);
+    };
+    if (ch.logo && /^https?:/i.test(ch.logo)) {
+      const img = el('img', { src: ch.logo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+      img.onerror = () => { d.innerHTML = ''; initials(); };
+      d.classList.add('has-img');
+      d.append(img);
+    } else initials();
+    return d;
+  }
+  function setSavedIcon(b, saved) {
+    b.classList.toggle('saved', saved);
+    b.replaceChildren(icon(saved ? 'check' : 'plus'));
+    b.setAttribute('aria-label', saved ? 'Listelerini düzenle' : 'Listeye ekle');
+  }
+  function setFavIcon(b, on) {
+    b.classList.toggle('on', on);
+    b.replaceChildren(icon('star'));
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Favorilerden çıkar' : 'Favorilere ekle');
+    b.title = on ? 'Favorilerden çıkar (S)' : 'Favorilere ekle (S)';
+  }
+  function refreshSaved() {
+    chList.querySelectorAll('.row').forEach(r => {
+      setSavedIcon(r.querySelector('.pick-btn'), savedUrls.has(r._ch.url));
+      setFavIcon(r.querySelector('.fav-btn'), favUrls.has(r._ch.url));
+    });
+    if (current) {
+      setSavedIcon($('#nowAdd'), savedUrls.has(current.url));
+      setFavIcon($('#nowFav'), favUrls.has(current.url));
+    }
+  }
+  function setRowHealth(r) {
+    const st = r.querySelector('.st');
+    const h = health.get(r._ch.url);
+    st.className = 'st' + (h ? ' ' + h : '');
+    st.title = h === 'dead' ? 'Çalışmıyor' : h === 'ok' ? 'Çalışıyor' : '';
+  }
+  function makeRow(ch) {
+    const row = el('div', { class: 'row', role: 'button', tabindex: '0' });
+    row._ch = ch;
+    if (current && current.url === ch.url) row.classList.add('active');
+    const editable = !!userList(view);
+    if (editable && !filterActive()) {
+      const g = el('button', { class: 'grip', type: 'button', 'aria-label': 'Sırayı değiştir (sürükle ya da ↑ ↓ tuşları)', title: 'Sürükleyerek sırala' });
+      g.append(icon('grip'));
+      attachDrag(row, g);
+      row.append(g);
+    }
+    row.append(
+      el('span', { class: 'num' }, String(numMap.get(ch) || '')),
+      makeLogo(ch),
+      el('div', { class: 'info' },
+        el('div', { class: 'name' }, el('span', { class: 'nt' }, ch.name), el('span', { class: 'st' })),
+        ch.group ? el('div', { class: 'grp' }, ch.group) : null));
+    setRowHealth(row);
+
+    const acts = el('div', { class: 'acts' });
+    const fav = el('button', { class: 'row-act fav-btn', type: 'button' });
+    setFavIcon(fav, favUrls.has(ch.url));
+    fav.onclick = e => { e.stopPropagation(); toggleFav(ch); };
+    const pick = el('button', { class: 'row-act pick-btn', type: 'button', 'data-pop-anchor': '' });
+    setSavedIcon(pick, savedUrls.has(ch.url));
+    pick.onclick = e => { e.stopPropagation(); openPicker(pick, [ch], refreshSaved); };
+    acts.append(fav, pick);
+
+    if (editable || view === 'recent') {
+      const more = el('button', { class: 'row-act', type: 'button', 'aria-label': 'Kanal işlemleri', 'data-pop-anchor': '' });
+      more.append(icon('more'));
+      more.onclick = e => {
+        e.stopPropagation();
+        const items = [];
+        if (editable) {
+          items.push({ label: 'Yeniden adlandır', fn: () => renameDialog(ch, row) });
+          if (!filterActive() && row.previousElementSibling) items.push({ label: 'En başa taşı', fn: () => { chList.prepend(row); commitOrder(); chList.scrollTop = 0; } });
+          items.push({ label: view === 'fav' ? 'Favorilerden çıkar' : 'Listeden çıkar', danger: true, fn: () => removeFromList(userList(view), ch, row) });
+        } else {
+          items.push({ label: 'Geçmişten sil', danger: true, fn: () => removeFromHistory(ch, row) });
+        }
+        openMenu(more, items);
+      };
+      acts.append(more);
+    }
+    row.append(acts);
+    row.onclick = () => play(ch);
+    row.onkeydown = e => {
+      if (e.target !== row || numBuf) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(ch); }
+    };
+    return row;
+  }
+
+  function renumber() {
+    numMap = new Map(currentChannels().map((c, i) => [c, i + 1]));
+    chList.querySelectorAll('.row').forEach(r => { r.querySelector('.num').textContent = String(numMap.get(r._ch) || ''); });
+  }
+  function removeFromList(l, ch, row) {
+    if (!l || !ch) return;
+    const idx = l.channels.findIndex(c => c.url === ch.url);
+    if (idx < 0) return;
+    l.channels.splice(idx, 1);
+    save();
+    const si = shown.indexOf(ch);
+    if (si > -1) { shown.splice(si, 1); if (si < rendered) rendered--; }
+    if (row) row.remove();
+    renumber();
+    renderRail(); updateHead(); refreshSaved();
+    if (!shown.length) renderChannels();
+    toast('“' + ch.name + '” ' + (l.id === 'fav' ? 'favorilerden' : 'listeden') + ' çıkarıldı', {
+      label: 'Geri al',
+      fn: () => {
+        l.channels.splice(Math.min(idx, l.channels.length), 0, ch);
+        save(); renderRail();
+        if (view === l.id) { rebuildGroups(); applyFilter(); } else refreshSaved();
+      }
+    });
+  }
+  function removeFromHistory(ch, row) {
+    store.recent = store.recent.filter(c => c.url !== ch.url);
+    persist();
+    const si = shown.indexOf(ch);
+    if (si > -1) { shown.splice(si, 1); if (si < rendered) rendered--; }
+    if (row) row.remove();
+    renumber(); renderRail(); updateHead(); updateBack();
+    if (!shown.length) renderChannels();
+  }
+  function clearRecent() {
+    if (!store.recent.length) return toast('Geçmiş zaten boş');
+    const before = store.recent;
+    store.recent = [];
+    persist(); refreshView(); updateBack();
+    toast('Geçmiş temizlendi', { label: 'Geri al', fn: () => { store.recent = before; persist(); refreshView(); updateBack(); } });
+  }
+  function toggleFav(ch) {
+    if (favUrls.has(ch.url)) {
+      if (view === 'fav') {
+        const row = [...chList.querySelectorAll('.row')].find(r => r._ch.url === ch.url);
+        removeFromList(favList, store.favs.find(c => c.url === ch.url), row);
+        return;
+      }
+      store.favs = store.favs.filter(c => c.url !== ch.url);
+    } else {
+      store.favs.push({ name: ch.name, url: ch.url, logo: ch.logo || '', group: ch.group || '' });
+    }
+    save(); renderRail(); refreshSaved();
+    if (view === 'fav') { rebuildGroups(); applyFilter(); }
+  }
+
+  /* ---------- Sürükle-bırak sıralama ---------- */
+  function commitOrder() {
+    const l = userList(view);
+    if (!l) return;
+    const order = [...chList.querySelectorAll('.row')].map(r => r._ch);
+    l.channels = order.concat(l.channels.slice(order.length));
+    shown = l.channels.slice();
+    renumber();
+    save();
+  }
+  function attachDrag(row, handle) {
+    handle.onclick = e => e.stopPropagation();
+    handle.onkeydown = e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault(); e.stopPropagation();
+      const up = e.key === 'ArrowUp';
+      const sib = up ? row.previousElementSibling : row.nextElementSibling;
+      if (!sib) return;
+      chList.insertBefore(row, up ? sib : sib.nextElementSibling);
+      commitOrder();
+      handle.focus();
+      row.scrollIntoView({ block: 'nearest' });
+    };
+    handle.onpointerdown = e => {
+      if (e.button) return;
+      e.preventDefault(); e.stopPropagation();
+      closePop();
+      row.classList.add('dragging');
+      document.body.classList.add('drag-on');
+      let y = e.clientY, raf = 0;
+      const tick = () => {
+        const lr = chList.getBoundingClientRect();
+        if (y < lr.top + 36) chList.scrollTop -= 14;
+        else if (y > lr.bottom - 36) chList.scrollTop += 14;
+        const after = [...chList.querySelectorAll('.row')].find(r => {
+          if (r === row) return false;
+          const b = r.getBoundingClientRect();
+          return y < b.top + b.height / 2;
+        });
+        if (after) { if (row.nextElementSibling !== after) chList.insertBefore(row, after); }
+        else if (chList.lastElementChild !== row) chList.append(row);
+        raf = requestAnimationFrame(tick);
+      };
+      const mv = ev => { y = ev.clientY; };
+      const end = () => {
+        cancelAnimationFrame(raf);
+        document.removeEventListener('pointermove', mv);
+        document.removeEventListener('pointerup', end);
+        document.removeEventListener('pointercancel', end);
+        row.classList.remove('dragging');
+        document.body.classList.remove('drag-on');
+        commitOrder();
+      };
+      document.addEventListener('pointermove', mv);
+      document.addEventListener('pointerup', end);
+      document.addEventListener('pointercancel', end);
+      raf = requestAnimationFrame(tick);
+    };
+  }
+
+  /* ---------- Mükerrer temizleme ---------- */
+  function dedupe(chans, byName) {
+    const seenU = new Set(), seenN = new Set(), out = [];
+    for (const c of chans) {
+      const u = c.url.trim();
+      const n = (c.name || '').trim().toLocaleLowerCase('tr');
+      if (seenU.has(u) || (byName && seenN.has(n))) continue;
+      seenU.add(u); seenN.add(n);
+      out.push(c);
+    }
+    return out;
+  }
+  function dedupeDialog() {
+    const arr = currentChannels();
+    const byUrl = arr.length - dedupe(arr, false).length;
+    const byName = arr.length - dedupe(arr, true).length;
+    if (!byUrl && !byName) return toast('Mükerrer kanal bulunamadı');
+    modal({
+      title: 'Mükerrer kanalları temizle',
+      confirmText: 'Temizle',
+      build(b) {
+        const opt = (val, text, checked) => el('label', { class: 'opt' },
+          el('input', { type: 'radio', name: 'dm', value: val, ...(checked ? { checked: '' } : {}) }),
+          el('span', {}, text));
+        b.append(
+          opt('url', 'Aynı bağlantıya sahip kanallar (' + byUrl + ' kanal silinir)', byUrl > 0),
+          opt('name', 'Aynı bağlantı ya da aynı ada sahip kanallar (' + byName + ' kanal silinir)', byUrl === 0),
+          el('p', { class: 'note small' }, 'Her tekrarda ilk kanal kalır. Sonradan “Geri al” ile geri alabilirsin.'));
+      },
+      onSubmit() {
+        const byN = dlg.querySelector('input[name=dm]:checked').value === 'name';
+        const before = arr.slice();
+        const out = dedupe(arr, byN);
+        setViewChannels(out);
+        refreshView();
+        toast((before.length - out.length) + ' mükerrer kanal silindi', { label: 'Geri al', fn: () => { setViewChannels(before); refreshView(); } });
+      }
+    });
+  }
+
+  /* ---------- Çalışmayan linkleri tarama ---------- */
+  const PROBE_MS = 12000, SCAN_CONC = 5;
+  function probe(url) {
+    return new Promise(resolve => {
+      let done = false, h = null, timer = 0;
+      const v = document.createElement('video');
+      v.muted = true; v.preload = 'metadata';
+      const finish = r => {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (h) { try { h.destroy(); } catch (e) {} }
+        v.removeAttribute('src');
+        try { v.load(); } catch (e) {}
+        resolve(r);
+      };
+      const direct = () => {
+        v.onloadedmetadata = () => finish('ok');
+        v.onerror = () => finish('dead');
+        v.src = url;
+      };
+      timer = setTimeout(() => finish('dead'), PROBE_MS);
+      if (isDirectUrl(url) || !(window.Hls && Hls.isSupported())) return direct();
+      h = new Hls({ enableWorker: false });
+      let parsed = false;
+      h.on(Hls.Events.MANIFEST_PARSED, () => { parsed = true; finish('ok'); });
+      h.on(Hls.Events.ERROR, (_, d) => {
+        if (!d.fatal || done) return;
+        if (!parsed && /manifest(Parsing|Incompatible)/i.test(d.details || '')) { h.destroy(); h = null; direct(); }
+        else finish('dead');
+      });
+      h.loadSource(url);
+      h.attachMedia(v);
+    });
+  }
+  let scan = null;
+  function updateScanUI() {
+    if (!scan) { $('#scanbar').hidden = true; return; }
+    $('#scanbar').hidden = false;
+    $('#scanTxt').textContent = 'Taranıyor ' + scan.done + ' / ' + scan.total + ' · ' + scan.dead + ' çalışmıyor';
+    $('#scanFill').style.width = (scan.total ? scan.done / scan.total * 100 : 0) + '%';
+  }
+  let markRaf = 0;
+  function scheduleMark() {
+    if (markRaf) return;
+    markRaf = requestAnimationFrame(() => { markRaf = 0; chList.querySelectorAll('.row').forEach(setRowHealth); });
+  }
+  function endScan(s, stopped) {
+    if (scan !== s) return;
+    scan = null; updateScanUI(); scheduleMark();
+    const msg = (stopped ? 'Tarama durduruldu: ' : 'Tarama bitti: ') + s.ok + ' çalışıyor, ' + s.dead + ' çalışmıyor';
+    toast(msg, s.dead ? { label: 'Çalışmayanları çıkar', fn: removeDead } : undefined);
+  }
+  async function runScan(urls) {
+    const s = scan = { cancelled: false, total: urls.length, done: 0, ok: 0, dead: 0 };
+    updateScanUI();
+    let i = 0;
+    const worker = async () => {
+      while (!s.cancelled && i < urls.length) {
+        const u = urls[i++];
+        const r = await probe(u);
+        if (s.cancelled) return;
+        health.set(u, r);
+        s.done++; if (r === 'ok') s.ok++; else s.dead++;
+        updateScanUI(); scheduleMark();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(SCAN_CONC, urls.length) }, worker));
+    endScan(s, false);
+  }
+  $('#scanStop').onclick = () => { if (scan) { const s = scan; s.cancelled = true; endScan(s, true); } };
+  function scanDialog() {
+    const urls = [...new Set(shown.map(c => c.url))];
+    if (!urls.length) return toast('Taranacak kanal yok');
+    const partial = shown.length < currentChannels().length;
+    modal({
+      title: 'Çalışmayan linkleri tara',
+      confirmText: 'Taramayı başlat',
+      build(b) {
+        b.append(
+          el('p', {}, urls.length + ' bağlantı denenecek' + (partial ? ' (arama ya da grup filtresine göre görünen kanallar)' : '') + '. Birkaç dakika sürebilir; bu sırada izlemeye devam edebilirsin.'),
+          el('p', { class: 'note small' }, 'Tarama, yayının bu tarayıcıda açılıp açılamayacağını dener. Yanıt vermeyen, 12 saniyede açılmayan ya da CORS izni vermeyen bağlantılar “çalışmıyor” görünür. Hiçbir kanal kendiliğinden silinmez; sonucu görüp kendin karar verirsin.'));
+      },
+      onSubmit() { runScan(urls); }
+    });
+  }
+  function removeDead() {
+    const arr = currentChannels();
+    const dead = arr.filter(c => health.get(c.url) === 'dead');
+    if (!dead.length) return toast('Çalışmıyor olarak işaretli kanal yok');
+    const before = arr.slice();
+    setViewChannels(arr.filter(c => health.get(c.url) !== 'dead'));
+    refreshView();
+    toast(dead.length + ' çalışmayan kanal çıkarıldı', { label: 'Geri al', fn: () => { setViewChannels(before); refreshView(); } });
+  }
+
+  /* ---------- Liste işlemleri menüsü (⋯) ---------- */
+  $('#viewMenu').onclick = e => {
+    const b = e.currentTarget;
+    const items = [];
+    if (scan) items.push({ label: 'Taramayı durdur', fn: () => $('#scanStop').click() });
+    if (view === 'source' && source.url) items.push({ label: 'Linkten güncelle', fn: refreshSource });
+    if (view === 'recent') {
+      items.push({ label: 'Geçmişi temizle', danger: true, fn: clearRecent });
+    } else {
+      items.push({ label: 'Mükerrer kanalları temizle', fn: dedupeDialog });
+      if (!scan) items.push({ label: 'Çalışmayan linkleri tara' + (filterActive() ? ' (görünenler)' : ''), fn: scanDialog });
+      const dead = currentChannels().filter(c => health.get(c.url) === 'dead').length;
+      if (dead) items.push({ label: 'Çalışmayanları çıkar (' + dead + ')', danger: true, fn: removeDead });
+    }
+    openMenu(b, items);
+  };
+
+  /* ---------- Ekranda bilgi (OSD) ---------- */
+  const osd = $('#osd');
+  let osdTimer;
+  function showOSD({ num, name, group }) {
+    $('#osdNum').textContent = num ? String(num) : '';
+    $('#osdName').textContent = name || '';
+    $('#osdGrp').textContent = group || '';
+    osd.classList.add('on');
+    clearTimeout(osdTimer);
+    osdTimer = setTimeout(() => osd.classList.remove('on'), 3500);
+  }
+  const numOf = ch => {
+    const i = currentChannels().findIndex(c => c.url === ch.url);
+    return i < 0 ? '' : i + 1;
+  };
+
+  /* ---------- Oynatma ---------- */
+  const tc = $('#testcard'), loadingEl = $('#loading'), loadingTxt = $('#loadingTxt');
+  let stage = 'idle', attempt = 0, stallTimer = 0, retryTimer = 0;
+
+  function setStage(s, text) {
+    stage = s;
+    tc.hidden = !(s === 'idle' || s === 'error');
+    loadingEl.hidden = s !== 'loading';
+    if (s === 'loading') loadingTxt.textContent = text || 'Bağlanıyor…';
+    $('#tcRetry').hidden = s !== 'error';
+    $('#tcResume').hidden = !(s === 'idle' && current);
+    $('#tcLoad').hidden = !(s === 'idle' && !current);
+    if (s === 'error') {
+      $('#tcTitle').textContent = 'Kanal açılamadı';
+      $('#tcText').textContent = 'Yayın yanıt vermiyor ya da biçimi desteklenmiyor. Tekrar deneyebilir ya da başka bir kanal seçebilirsin.';
+    } else if (s === 'idle') {
+      if (current) {
+        $('#tcTitle').textContent = 'Kaldığın yerden devam et';
+        $('#tcText').textContent = current.name;
+      } else {
+        $('#tcTitle').textContent = 'Sinyal yok';
+        $('#tcText').textContent = 'Soldan bir kanal seç ya da bir M3U dosyası yükle.';
+      }
+    }
+  }
+  function teardown() {
+    if (hls) { hls.destroy(); hls = null; }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+  const clearStall = () => { clearTimeout(stallTimer); stallTimer = 0; };
+  function armStall(token, ms) {
+    clearStall();
+    stallTimer = setTimeout(() => fail(token), ms);
+  }
+  // Bağlantı koptu/takıldı: birkaç kez otomatik yeniden bağlan, olmazsa hata ekranı
+  function fail(token) {
+    if (token !== playToken || !current || retryTimer) return;
+    clearStall();
+    teardown();
+    if (attempt < MAX_RETRY) {
+      attempt++;
+      setStage('loading', 'Yeniden bağlanıyor… (' + attempt + '/' + MAX_RETRY + ')');
+      retryTimer = setTimeout(() => { retryTimer = 0; if (token === playToken) startPlayback(); }, 1500 * attempt);
+    } else {
+      setStage('error');
+    }
+  }
+  function startPlayback() {
+    const ch = current;
+    if (!ch) return;
+    clearStall();
+    const token = ++playToken;
+    teardown();
+    setStage('loading', attempt ? 'Yeniden bağlanıyor… (' + attempt + '/' + MAX_RETRY + ')' : undefined);
+    armStall(token, 20000);
+
+    const startDirect = () => { video.src = ch.url; video.play().catch(() => {}); };
+    if (!isDirectUrl(ch.url) && window.Hls && Hls.isSupported()) {
+      const h = hls = new Hls({ enableWorker: true });
+      let parsed = false, recovered = false;
+      h.loadSource(ch.url);
+      h.attachMedia(video);
+      h.on(Hls.Events.MANIFEST_PARSED, () => { parsed = true; video.play().catch(() => {}); });
+      h.on(Hls.Events.ERROR, (_, d) => {
+        if (!d.fatal || token !== playToken) return;
+        if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; h.recoverMediaError(); return; }
+        if (!parsed) {
+          // HLS olmayan biçim ya da CORS: tarayıcının kendi oynatıcısını dene
+          if (hls === h) { h.destroy(); hls = null; }
+          startDirect();
+        } else fail(token);
+      });
+    } else {
+      startDirect();
+    }
+  }
+  function retryNow() {
+    if (!current) return;
+    clearTimeout(retryTimer); retryTimer = 0;
+    attempt = 0;
+    startPlayback();
+  }
+  $('#tcRetry').onclick = retryNow;
+  $('#tcResume').onclick = () => { if (current) play(current); };
+  window.addEventListener('online', () => { if (current && stage === 'error') retryNow(); });
+
+  function updateBack() {
+    $('#backBtn').disabled = !store.recent.some(c => !current || c.url !== current.url);
+  }
+  function enableNow() {
+    ['#prevBtn', '#nextBtn', '#nowAdd', '#nowFav'].forEach(s => { $(s).disabled = false; });
+    $('#nowName').textContent = current.name;
+    $('#nowGrp').textContent = current.group || '';
+    document.title = current.name + ' · Kumanda';
+    setSavedIcon($('#nowAdd'), savedUrls.has(current.url));
+    setFavIcon($('#nowFav'), favUrls.has(current.url));
+  }
+  function pushRecent(ch) {
+    const c = { name: ch.name, url: ch.url, logo: ch.logo || '', group: ch.group || '' };
+    store.recent = [c, ...store.recent.filter(x => x.url !== ch.url)].slice(0, MAX_RECENT);
+    persist();
+    $('#recentCount').textContent = store.recent.length;
+  }
+  function play(ch) {
+    current = ch;
+    attempt = 0;
+    clearTimeout(retryTimer); retryTimer = 0;
+    chList.querySelectorAll('.row').forEach(r => r.classList.toggle('active', r._ch.url === ch.url));
+    enableNow();
+    $('#ovl').hidden = false;
+    app.classList.remove('drawer');
+    pushRecent(ch);
+    updateBack();
+    updateMediaSession(ch);
+    showOSD({ num: numOf(ch), name: ch.name, group: ch.group });
+    startPlayback();
+  }
+  video.addEventListener('playing', () => { clearStall(); attempt = 0; setStage('playing'); });
+  video.addEventListener('waiting', () => {
+    if (!current) return;
+    if (stage !== 'loading') setStage('loading', 'Arabelleğe alınıyor…');
+    armStall(playToken, 12000);
+  });
+  video.addEventListener('error', () => { if (current && video.getAttribute('src')) fail(playToken); });
+
+  function step(dir) {
+    if (!shown.length) return;
+    let i = current ? shown.findIndex(c => c.url === current.url) : -1;
+    i = i === -1 ? (dir > 0 ? 0 : shown.length - 1) : (i + dir + shown.length) % shown.length;
+    play(shown[i]);
+    revealChannel(shown[i], 'nearest');
+  }
+  function goBack() {
+    const prev = store.recent.find(c => !current || c.url !== current.url);
+    if (!prev) return toast('Dönülecek önceki kanal yok');
+    play(prev);
+    revealChannel(prev, 'nearest');
+  }
+  $('#prevBtn').onclick = () => step(-1);
+  $('#nextBtn').onclick = () => step(1);
+  $('#backBtn').onclick = goBack;
+  const nowAdd = $('#nowAdd');
+  nowAdd.setAttribute('data-pop-anchor', '');
+  nowAdd.onclick = () => { if (current) openPicker(nowAdd, [current], refreshSaved); };
+  $('#nowFav').onclick = () => { if (current) toggleFav(current); };
+
+  /* ---------- Tam ekran, PiP, kalite/ses/altyazı ---------- */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFS() {
+    if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (screenEl.requestFullscreen) screenEl.requestFullscreen().catch(() => {});
+    else if (screenEl.webkitRequestFullscreen) screenEl.webkitRequestFullscreen();
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+  }
+  // Tam ekranda açılır menü ve bildirim görünsün diye tam ekran öğesinin içine taşınır
+  function onFsChange() {
+    closePop();
+    (fsEl() || document.body).append(pop, $('#toast'));
+  }
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+  $('#fsBtn').onclick = toggleFS;
+  video.addEventListener('dblclick', e => { e.preventDefault(); toggleFS(); });
+
+  const pipSupported = !!(document.pictureInPictureEnabled ||
+    (video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode('picture-in-picture')));
+  $('#pipBtn').hidden = !pipSupported;
+  async function togglePiP() {
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled) await video.requestPictureInPicture();
+      else if (video.webkitSupportsPresentationMode) {
+        video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+      } else toast('Bu tarayıcı Picture-in-Picture desteklemiyor');
+    } catch (e) { toast('Picture-in-Picture başlatılamadı. Önce yayının oynamaya başlamasını bekle.'); }
+  }
+  $('#pipBtn').onclick = togglePiP;
+
+  const levelLabel = l => {
+    const kb = l.bitrate ? Math.round(l.bitrate / 1000) + ' kb/s' : '';
+    return l.height ? l.height + 'p' + (kb ? ' · ' + kb : '') : (kb || 'Seviye');
+  };
+  const trackLabel = (t, i) => t.name || t.label || (t.lang || t.language ? String(t.lang || t.language).toUpperCase() : 'Parça ' + (i + 1));
+  function openSettings(anchor) {
+    if (!pop.hidden && pop._anchor === anchor) return closePop();
+    const wrap = el('div');
+    let count = 0;
+    const section = (title, rows) => {
+      wrap.append(el('div', { class: 'pop-title' }, title));
+      const box = el('div', { class: 'pick-list' });
+      rows.forEach(r => {
+        const b = el('button', { type: 'button', class: 'pick-item' + (r.on ? ' on' : '') }, el('span', { class: 'nm' }, r.label), icon('check'));
+        b.onclick = () => { r.fn(); closePop(); };
+        box.append(b);
+      });
+      wrap.append(box);
+      count++;
+    };
+    // Kalite
+    if (hls && hls.levels && hls.levels.length > 1) {
+      const auto = hls.autoLevelEnabled;
+      const cur = hls.levels[hls.currentLevel];
+      const lv = hls.levels.map((l, i) => ({ l, i }))
+        .sort((a, b) => (b.l.height || 0) - (a.l.height || 0) || (b.l.bitrate || 0) - (a.l.bitrate || 0));
+      section('Kalite', [
+        { label: 'Otomatik' + (auto && cur ? ' (' + levelLabel(cur) + ')' : ''), on: auto, fn: () => { hls.currentLevel = -1; } },
+        ...lv.map(x => ({ label: levelLabel(x.l), on: !auto && hls.currentLevel === x.i, fn: () => { hls.currentLevel = x.i; } }))
+      ]);
+    }
+    // Ses
+    const hAudio = hls && hls.audioTracks ? hls.audioTracks : [];
+    const nAudio = !hls && video.audioTracks ? [...video.audioTracks] : [];
+    if (hAudio.length > 1) {
+      section('Ses', hAudio.map((t, i) => ({ label: trackLabel(t, i), on: hls.audioTrack === i, fn: () => { hls.audioTrack = i; } })));
+    } else if (nAudio.length > 1) {
+      section('Ses', nAudio.map((t, i) => ({ label: trackLabel(t, i), on: t.enabled, fn: () => { nAudio.forEach((x, j) => { x.enabled = j === i; }); } })));
+    }
+    // Altyazı
+    const hSub = hls && hls.subtitleTracks ? hls.subtitleTracks : [];
+    const nSub = [...video.textTracks].filter(t => t.kind === 'subtitles' || t.kind === 'captions');
+    if (hSub.length) {
+      const off = hls.subtitleTrack === -1 || hls.subtitleDisplay === false;
+      section('Altyazı', [
+        { label: 'Kapalı', on: off, fn: () => { hls.subtitleTrack = -1; } },
+        ...hSub.map((t, i) => ({ label: trackLabel(t, i), on: !off && hls.subtitleTrack === i, fn: () => { hls.subtitleTrack = i; hls.subtitleDisplay = true; } }))
+      ]);
+    } else if (nSub.length) {
+      const off = !nSub.some(t => t.mode === 'showing');
+      section('Altyazı', [
+        { label: 'Kapalı', on: off, fn: () => nSub.forEach(t => { t.mode = 'disabled'; }) },
+        ...nSub.map((t, i) => ({ label: trackLabel(t, i), on: t.mode === 'showing', fn: () => nSub.forEach((x, j) => { x.mode = j === i ? 'showing' : 'disabled'; }) }))
+      ]);
+    }
+    if (!count) wrap.append(el('div', { class: 'pop-title' }, 'Yayın ayarları'), el('div', { class: 'pop-empty' }, 'Bu yayında seçilebilir kalite, ses ya da altyazı yok.'));
+    showPop(anchor, wrap);
+  }
+  $('#setBtn').onclick = e => openSettings(e.currentTarget);
+
+  // Oynatıcı üstündeki düğmeler fare/dokunuşla görünür, birkaç saniye sonra gizlenir
+  let uiTimer;
+  function poke() {
+    screenEl.classList.add('ui');
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(() => {
+      if (!pop.hidden && pop._anchor && screenEl.contains(pop._anchor)) return poke();
+      screenEl.classList.remove('ui');
+    }, 3000);
+  }
+  ['pointermove', 'pointerdown'].forEach(t => screenEl.addEventListener(t, poke, { passive: true }));
+
+  // Kulaklık/bildirim paneli tuşları ve PiP penceresi için kanal değiştirme
+  function updateMediaSession(ch) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const art = ch.logo && /^https?:/i.test(ch.logo) ? [{ src: ch.logo }] : [];
+      navigator.mediaSession.metadata = new MediaMetadata({ title: ch.name, artist: ch.group || 'Kumanda', artwork: art });
+    } catch (e) {}
+  }
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+    } catch (e) {}
+  }
+
+  /* ---------- Klavye kısayolları ---------- */
+  let numBuf = '', numTimer = 0;
+  function commitNum() {
+    clearTimeout(numTimer);
+    const n = parseInt(numBuf, 10);
+    numBuf = '';
+    const arr = currentChannels();
+    if (n >= 1 && n <= arr.length) { play(arr[n - 1]); revealChannel(arr[n - 1], 'nearest'); }
+  }
+  function typeDigit(d) {
+    numBuf = (numBuf + d).slice(-5);
+    const ch = currentChannels()[parseInt(numBuf, 10) - 1];
+    showOSD({ num: numBuf, name: ch ? ch.name : 'Böyle bir kanal yok', group: ch ? ch.group : '' });
+    clearTimeout(numTimer);
+    numTimer = setTimeout(commitNum, 1400);
+  }
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || dlg.open) return;
+    const t = e.target;
+    const typing = t && t.matches && t.matches('input,textarea,select,[contenteditable="true"]');
+    if (typing) return;
+    const k = e.key;
+    if (k === '/') { e.preventDefault(); app.classList.remove('drawer'); searchEl.focus(); searchEl.select(); return; }
+    if (e.repeat && !/^Arrow/.test(k)) return;
+    if (/^[0-9]$/.test(k)) { e.preventDefault(); typeDigit(k); return; }
+    if (k === 'Enter' && numBuf) { e.preventDefault(); commitNum(); return; }
+    switch (k) {
+      case 'ArrowUp': e.preventDefault(); step(-1); break;
+      case 'ArrowDown': e.preventDefault(); step(1); break;
+      case 'b': case 'B': case 'Backspace': e.preventDefault(); goBack(); break;
+      case 'f': case 'F': e.preventDefault(); toggleFS(); break;
+      case 'm': case 'M':
+        e.preventDefault();
+        video.muted = !video.muted;
+        showOSD({ name: video.muted ? 'Sessiz' : 'Ses açık' });
+        break;
+      case 'p': case 'P': e.preventDefault(); if (pipSupported) togglePiP(); break;
+      case 's': case 'S': if (current) { e.preventDefault(); toggleFav(current); } break;
+      case '?': e.preventDefault(); helpDialog(); break;
+    }
+  });
+
+  /* ---------- Başlangıç ---------- */
+  function restoreLast() {
+    const c = store.recent[0];
+    if (!c) return;
+    current = c;
+    enableNow();
+    updateBack();
+  }
+  async function boot() {
+    restoreLast();
+    setStage('idle');
+    renderRail();
+    const s = await kvGet('source');
+    if (s && Array.isArray(s.channels)) {
+      source = { name: s.name || 'Yüklenen kanallar', channels: s.channels, url: s.url || '', proxy: s.proxy || '' };
+    }
+    const v = store.view;
+    setView(v === 'source' || v === 'fav' || v === 'recent' || listById(v) ? v : 'source');
+    if (current) revealChannel(current, 'center');
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
