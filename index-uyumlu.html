@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kumanda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/core-js-bundle@3.39.0/minified.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/whatwg-fetch@3.6.20/dist/fetch.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7"></script>
+<style>
+  :root{
+    --bg:#0d1220; --rail:#0a0f1c; --panel:#121a2f; --raised:#1b2542; --line:#222d4d;
+    --text:#e8ecf7; --muted:#8c96b6; --brand:#f2c14e; --accent:#f2c14e; --danger:#ef6254;
+    --display:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{font-family:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:#0d1220;background:var(--bg);color:#e8ecf7;color:var(--text);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0}
+  :focus-visible{outline:2px solid #f2c14e;outline:2px solid var(--brand);outline-offset:2px}
+
+  .app{height:100vh;height:100dvh;display:grid;grid-template-columns:244px 360px minmax(0,1fr);overflow:hidden}
+
+  /* ---------- Butonlar ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:9px;font-weight:600;font-size:13px;transition:background .15s}
+  .btn.primary{background:#f2c14e;background:var(--brand);color:#1a1405}
+  .btn.primary:hover{background:#f7cf6c}
+  .btn.ghost{background:#1b2542;background:var(--raised)}
+  .btn.ghost:hover{background:#25315a}
+  .btn.danger{background:#ef6254;background:var(--danger);color:#fff}
+  .btn:disabled{opacity:.4;cursor:default}
+  .icon-btn{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#8c96b6;color:var(--muted);flex:none}
+  .icon-btn:hover{background:#27345c;color:#e8ecf7;color:var(--text)}
+  .icon-btn:disabled{opacity:.35;cursor:default;background:none;color:#8c96b6;color:var(--muted)}
+  .ic{display:inline-grid;place-items:center}
+  .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- Sol menü ---------- */
+  .rail{background:#0a0f1c;background:var(--rail);border-right:1px solid #222d4d;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .brand{display:flex;align-items:center;gap:11px;padding:20px 18px 16px;font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.015em}
+  .mark{display:flex;gap:2px;height:22px}
+  .mark i{width:4px;border-radius:1px;background:#8c96b6;background:var(--c)}
+  .rail-actions{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0 14px 14px}
+  .rail-scroll{flex:1;overflow-y:auto;padding:2px 10px 10px}
+  .rail-head{display:flex;align-items:center;justify-content:space-between;padding:18px 10px 6px;color:#8c96b6;color:var(--muted);font-weight:600;font-size:13px}
+  .nav-item{display:flex;align-items:center;border-radius:10px}
+  .nav-item:hover{background:#121a2f;background:var(--panel)}
+  .nav-item.on{background:#1b2542;background:var(--raised)}
+  .nav-main{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:9px 10px;text-align:left;border-radius:10px}
+  .chip{width:5px;height:20px;border-radius:2px;background:#8c96b6;background:var(--c);flex:none;opacity:.55}
+  .nav-item.on .chip{opacity:1}
+  .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .ct{color:#8c96b6;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .nav-item .icon-btn{width:28px;height:28px;margin-right:4px;opacity:0}
+  .nav-item:hover .icon-btn,.nav-item.on .icon-btn{opacity:1}
+  @media (hover:none){.nav-item .icon-btn{opacity:1}}
+  .hint{color:#8c96b6;color:var(--muted);padding:6px 10px;font-size:13px}
+  .rail-foot{display:flex;gap:6px;padding:10px 14px 14px;border-top:1px solid #222d4d;border-top:1px solid var(--line)}
+  .rail-foot button{flex:1;padding:8px;border-radius:8px;color:#8c96b6;color:var(--muted);font-size:12.5px;font-weight:500}
+  .rail-foot button:hover{background:#121a2f;background:var(--panel);color:#e8ecf7;color:var(--text)}
+
+  /* ---------- Kanal paneli ---------- */
+  .channels{background:#121a2f;background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid #222d4d;border-right:1px solid var(--line)}
+  .ch-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+  .menu-btn{display:none}
+  .ch-title{flex:1;min-width:0}
+  .ch-title h2{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ch-meta{color:#8c96b6;color:var(--muted);font-size:12px}
+  .ch-head .btn{padding:7px 11px;font-size:12.5px}
+  .ch-tools{display:flex;gap:8px;padding:0 16px 12px}
+  .ch-tools input,.ch-tools select{background:#0d1220;background:var(--bg);border:1px solid #222d4d;border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-width:0}
+  .ch-tools input{flex:1}
+  .ch-tools input:focus,.ch-tools select:focus{outline:none;border-color:#f2c14e;border-color:var(--accent)}
+  .ch-tools select{max-width:130px}
+  .ch-list{flex:1;overflow-y:auto;padding:0 8px 12px}
+  .row{display:flex;align-items:center;gap:11px;padding:7px 6px 7px 12px;border-radius:10px;cursor:pointer;position:relative}
+  .row:hover{background:#18213a}
+  .row.active{background:#1b2542;background:var(--raised)}
+  .row.active::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:#f2c14e;background:var(--accent)}
+  .logo{width:38px;height:38px;border-radius:9px;background:#1b2542;background:var(--lc,#1b2542);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-weight:700;font-size:13px}
+  .logo.has-img{background:#eef1f8;padding:4px}
+  .logo img{width:100%;height:100%;object-fit:contain}
+  .info{flex:1;min-width:0}
+  .info .name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .info .grp{color:#8c96b6;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acts{display:flex;gap:2px}
+  .row-act{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#8c96b6;color:var(--muted)}
+  .row-act:hover{background:#27345c;color:#e8ecf7;color:var(--text)}
+  .row-act.saved{color:#f2c14e;color:var(--accent)}
+  .empty{padding:40px 24px;text-align:center;color:#8c96b6;color:var(--muted)}
+  .empty h3{color:#e8ecf7;color:var(--text);font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-size:18px;margin-bottom:6px}
+  .empty p{margin-bottom:16px}
+  .empty .btn{margin:0 3px}
+
+  /* ---------- Oynatıcı ---------- */
+  .stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:#05070d}
+  .screen{position:relative;flex:1;min-height:0;background:#000}
+  .screen video{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#000}
+  .nowbar{display:flex;align-items:center;gap:14px;padding:14px 18px;background:#0a0f1c;background:var(--rail);border-top:1px solid #222d4d;border-top:1px solid var(--line)}
+  .now-info{flex:1;min-width:0}
+  #nowName{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #nowGrp{color:#8c96b6;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .now-ctrl{display:flex;gap:4px}
+  .loading{position:absolute;left:14px;top:14px;z-index:3;display:flex;align-items:center;gap:9px;padding:8px 13px;border-radius:999px;background:rgba(13,18,32,.88);font-size:13px}
+  .spin{width:14px;height:14px;border-radius:50%;border:2px solid #222d4d;border:2px solid var(--line);border-top-color:#f2c14e;border-top-color:var(--brand);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Yayın yokken gösterilen test kartı */
+  .testcard{position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;display:grid;grid-template-rows:68% 8% 24%;background:#000}
+  .tc-bars,.tc-mid,.tc-low{filter:saturate(.85) brightness(.78)}
+  .tc-bars{background:linear-gradient(90deg,#b9b9b9 0 14.285%,#b9b800 14.285% 28.57%,#00b9b8 28.57% 42.855%,#00b900 42.855% 57.14%,#b900b8 57.14% 71.425%,#b90000 71.425% 85.71%,#0000b9 85.71% 100%)}
+  .tc-mid{background:linear-gradient(90deg,#0000b9 0 14.285%,#111 14.285% 28.57%,#b900b8 28.57% 42.855%,#111 42.855% 57.14%,#00b9b8 57.14% 71.425%,#111 71.425% 85.71%,#b9b9b9 85.71% 100%)}
+  .tc-low{background:linear-gradient(90deg,#0b2a5a 0 17%,#f2f2f2 17% 33%,#3a0b5a 33% 50%,#111 50% 100%)}
+  .tc-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:88%;max-width:380px;background:rgba(13,18,32,.95);border:1px solid #2d3a64;border-radius:14px;padding:22px 24px}
+  .tc-msg h3{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
+  .tc-msg p{color:#8c96b6;color:var(--muted);margin-bottom:16px}
+
+  /* ---------- Açılır menü, bildirim, pencere ---------- */
+  #pop{position:fixed;z-index:50;width:272px;background:#1b2542;background:var(--raised);border:1px solid #2d3a64;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);padding:6px}
+  .pop-title{padding:8px 10px 6px;color:#8c96b6;color:var(--muted);font-size:12px;font-weight:600}
+  .pick-list{max-height:240px;overflow-y:auto}
+  .pick-item,.menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;text-align:left}
+  .pick-item:hover,.menu-item:hover{background:#27345c}
+  .pick-item .nm{font-weight:500}
+  .pick-item .ic{opacity:0;color:#f2c14e;color:var(--brand)}
+  .pick-item.on .ic{opacity:1}
+  .menu-item.danger{color:#ff8a7d}
+  .pop-empty{padding:6px 10px 10px;color:#8c96b6;color:var(--muted);font-size:13px}
+  .newrow{display:flex;gap:6px;padding:8px 4px 4px;border-top:1px solid #222d4d;border-top:1px solid var(--line);margin-top:6px}
+  .newrow input{flex:1;min-width:0;background:#0d1220;background:var(--bg);border:1px solid #222d4d;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .newrow input:focus{outline:none;border-color:#f2c14e;border-color:var(--brand)}
+  .newrow .btn{padding:8px 12px}
+
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;background:#1b2542;background:var(--raised);border:1px solid #2d3a64;padding:11px 14px 11px 16px;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);max-width:92%}
+  #toast button{color:#f2c14e;color:var(--brand);font-weight:700;white-space:nowrap}
+
+  dialog{margin:auto;border:1px solid #2d3a64;background:#1b2542;background:var(--raised);color:#e8ecf7;color:var(--text);border-radius:16px;padding:22px;width:92%;max-width:420px}
+  dialog::backdrop{background:rgba(3,6,14,.68)}
+  dialog h3{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-size:20px;letter-spacing:-.01em;margin-bottom:16px}
+  .field{margin-bottom:14px}
+  .flabel{display:block;color:#8c96b6;color:var(--muted);font-size:12.5px;font-weight:600;margin-bottom:6px}
+  dialog input[type=text],dialog textarea{width:100%;background:#0d1220;background:var(--bg);border:1px solid #222d4d;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  dialog input[type=text]:focus,dialog textarea:focus{outline:none;border-color:#f2c14e;border-color:var(--brand)}
+  dialog textarea{height:170px;resize:vertical}
+  .swatches{display:flex;gap:8px}
+  .sw{width:30px;height:30px;border-radius:8px;background:#8c96b6;background:var(--c)}
+  .sw[aria-checked=true]{outline:2px solid #fff;outline-offset:2px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #222d4d;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+  .opt:has(input:checked){border-color:#f2c14e;border-color:var(--brand);background:#202c4f}
+  .opt input{margin-top:3px;accent-color:#f2c14e;accent-color:var(--brand)}
+  .note{color:#8c96b6;color:var(--muted)}
+  .dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+  .scrim{display:none}
+
+  @media (max-width:1180px) and (min-width:1101px){
+    .app{grid-template-columns:220px 320px minmax(0,1fr)}
+  }
+  @media (max-width:699px){
+    .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+    .stage{order:1}
+    .channels{order:2;border-right:0}
+    .screen{flex:none;height:0;padding-top:56.25%}
+    .nowbar{padding:10px 14px}
+    .menu-btn{display:grid}
+    .rail{position:fixed;top:0;bottom:0;left:0;width:286px;z-index:30;transform:translateX(-100%);transition:transform .22s}
+    .app.drawer .rail{transform:none}
+    .app.drawer .scrim{display:block;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);z-index:20}
+    .tc-msg{padding:14px 16px}
+    .tc-msg h3{font-size:18px}
+    .tc-msg p{margin-bottom:10px;font-size:13px}
+    #pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ---------- Yeni özellikler ---------- */
+  .rail-actions .wide{grid-column:1/-1}
+  .rail-foot{flex-wrap:wrap}
+  .rail-foot #helpBtn{flex-basis:100%}
+  .rail-foot #dlAllBtn{flex-basis:100%;color:#1a1405}
+  .rail-foot #dlAllBtn:hover{background:#f7cf6c}
+  .nav-item .icon-btn.spin-on svg{animation:spin .8s linear infinite}
+
+  .info .name{display:flex;align-items:center;gap:7px}
+  .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st{display:none;flex:none;width:7px;height:7px;border-radius:50%}
+  .st.ok{display:block;background:#59d38a}
+  .st.dead{display:block;background:#ef6254;background:var(--danger)}
+  .num{flex:none;width:26px;width:var(--numw,26px);text-align:right;color:#8c96b6;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;margin-right:-3px}
+  .grip{flex:none;width:18px;height:30px;margin-left:-8px;margin-right:-6px;display:flex;align-items:center;justify-content:center;color:#8c96b6;color:var(--muted);cursor:grab;touch-action:none;border-radius:6px;opacity:.7}
+  .grip:hover{opacity:1;background:#27345c}
+  .grip .ic svg{width:16px;height:16px;fill:currentColor;stroke:none}
+  .row.dragging{background:#1b2542;background:var(--raised);box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:2}
+  body.drag-on{user-select:none;-webkit-user-select:none;cursor:grabbing}
+  .fav-btn.on{color:#f2c14e;color:var(--brand)}
+  .fav-btn.on .ic svg,#nowFav.on .ic svg{fill:currentColor}
+  #nowFav.on{color:#f2c14e;color:var(--brand)}
+
+  .scanbar{display:flex;align-items:center;gap:12px;padding:0 16px 12px}
+  .scan-main{flex:1;min-width:0;font-size:12.5px;color:#8c96b6;color:var(--muted)}
+  .scan-prog{height:4px;border-radius:2px;background:#222d4d;background:var(--line);margin-top:6px;overflow:hidden}
+  .scan-prog i{display:block;height:100%;width:0;background:#f2c14e;background:var(--brand);transition:width .2s}
+  .scanbar .btn{padding:6px 11px;font-size:12.5px}
+
+  .loading{top:auto;bottom:64px}
+  .rail-foot button{padding:8px 4px;white-space:nowrap}
+  .osd{position:absolute;left:14px;top:14px;z-index:4;display:flex;align-items:center;gap:12px;max-width:calc(100% - 200px);padding:9px 16px 9px 12px;border-radius:12px;background:rgba(13,18,32,.86);pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+  .osd.on{opacity:1;transform:none}
+  .osd-num{font-family:'Bricolage Grotesque','Instrument Sans',sans-serif;font-family:var(--display);font-weight:700;font-size:26px;line-height:1;color:#f2c14e;color:var(--brand);font-variant-numeric:tabular-nums}
+  .osd-num:empty{display:none}
+  .osd-txt{min-width:0;display:flex;flex-direction:column}
+  #osdName{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #osdGrp{color:#8c96b6;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #osdGrp:empty{display:none}
+  .ovl{position:absolute;right:12px;top:12px;z-index:5;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .2s}
+  .screen.ui .ovl{opacity:1;pointer-events:auto}
+  .ovl-btn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(13,18,32,.86);color:#e8ecf7;color:var(--text)}
+  .ovl-btn:hover{background:rgba(39,52,92,.96)}
+  .ovl-btn:disabled{opacity:.4;cursor:default}
+  .screen:fullscreen{background:#000}
+  .tc-msg .btn+.btn{margin-left:6px}
+
+  .err{color:#ff8a7d;font-size:13px;margin-top:10px}
+  .note.small{font-size:12.5px;margin-top:8px}
+  dialog p{margin-bottom:8px}
+  .keys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;align-items:center}
+  .keys span:nth-child(even){color:#8c96b6;color:var(--muted)}
+  kbd{display:inline-block;background:#0d1220;background:var(--bg);border:1px solid #222d4d;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 8px;font:600 12px 'Bricolage Grotesque','Instrument Sans',sans-serif;font:600 12px var(--display);margin-right:3px}
+.nogap .btn>*+*{margin-left:8px}.nogap .brand>*+*{margin-left:11px}.nogap .mark>*+*{margin-left:2px}.nogap .nav-main>*+*{margin-left:11px}.nogap .rail-foot>*+*{margin-left:6px}.nogap .ch-head>*+*{margin-left:10px}.nogap .ch-tools>*+*{margin-left:8px}.nogap .row>*+*{margin-left:11px}.nogap .acts>*+*{margin-left:2px}.nogap .nowbar>*+*{margin-left:14px}.nogap .now-ctrl>*+*{margin-left:4px}.nogap .loading>*+*{margin-left:9px}.nogap .pick-item>*+*{margin-left:10px}.nogap .menu-item>*+*{margin-left:10px}.nogap .newrow>*+*{margin-left:6px}.nogap #toast>*+*{margin-left:16px}.nogap .swatches>*+*{margin-left:8px}.nogap .opt>*+*{margin-left:10px}.nogap .dlg-actions>*+*{margin-left:8px}.nogap .info .name>*+*{margin-left:7px}.nogap .scanbar>*+*{margin-left:12px}.nogap .osd>*+*{margin-left:12px}.nogap .ovl>*+*{margin-left:6px}
+  /* ---------- Eski cihaz, tablet ve bilgisayar yerleşimi ---------- */
+  .app{display:-webkit-flex;display:flex;height:100%}
+  .rail{width:244px;flex:none}
+  .channels{width:360px;flex:none}
+  .stage{flex:1 1 0%}
+  .rail-actions,.keys{display:flex;flex-wrap:wrap}
+  .rail-actions .btn{flex:1;margin:0 4px 8px 0}
+  .rail-actions .wide{flex-basis:100%}
+  .keys span{width:50%;margin-bottom:8px}
+  button{-webkit-appearance:none;touch-action:manipulation;-webkit-tap-highlight-color:rgba(242,193,78,.3)}
+  @media (pointer:coarse){.btn{min-height:42px}.icon-btn,.row-act{width:40px;height:40px}}
+  @media (max-width:1100px) and (min-width:700px){
+    .rail{position:fixed;top:0;bottom:0;left:0;width:286px;z-index:30;-webkit-transform:translateX(-100%);transform:translateX(-100%)}
+    .app.drawer .rail{-webkit-transform:none;transform:none}
+    .app.drawer .scrim{display:block;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);z-index:20}
+    .menu-btn{display:flex}
+    .channels{width:40%;max-width:360px}
+  }
+  @media (max-width:699px){
+    .app{flex-direction:column}
+    .stage{flex:none;order:1}
+    .channels{width:100%;flex:1 1 0%;order:2;min-height:0}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <i style="--c:#f2c14e"></i><i style="--c:#46c7d1"></i><i style="--c:#59d38a"></i><i style="--c:#e5599b"></i><i style="--c:#ef6254"></i><i style="--c:#5b7cfa"></i>
+      </span>
+      Kumanda
+    </div>
+    <div class="rail-actions">
+      <button class="btn primary" id="openFile">M3U yükle</button>
+      <button class="btn ghost" id="pasteBtn">Yapıştır</button>
+      <button class="btn ghost wide" id="urlBtn">Linkten yükle</button>
+    </div>
+    <input type="file" id="fileInput" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl,application/vnd.apple.mpegurl" hidden>
+    <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+
+    <nav class="rail-scroll" aria-label="Listeler">
+      <div class="nav-item on" id="navSrc">
+        <button class="nav-main" id="srcBtn" type="button">
+          <span class="chip" style="--c:#8c96b6"></span>
+          <span class="nm" id="srcName">Yüklenen kanallar</span>
+          <span class="ct" id="srcCount">0</span>
+        </button>
+        <button class="icon-btn" id="srcRefresh" type="button" aria-label="Linkten güncelle" title="Linkten güncelle" hidden></button>
+      </div>
+      <div class="nav-item" id="navFav">
+        <button class="nav-main" id="favBtn" type="button">
+          <span class="chip" style="--c:#f2c14e"></span>
+          <span class="nm">Favoriler</span>
+          <span class="ct" id="favCount">0</span>
+        </button>
+      </div>
+      <div class="nav-item" id="navRecent">
+        <button class="nav-main" id="recentBtn" type="button">
+          <span class="chip" style="--c:#46c7d1"></span>
+          <span class="nm">Son izlenenler</span>
+          <span class="ct" id="recentCount">0</span>
+        </button>
+      </div>
+      <div class="rail-head">
+        <span>Listelerim</span>
+        <button class="icon-btn" id="newListBtn" aria-label="Yeni liste oluştur" title="Yeni liste"></button>
+      </div>
+      <div id="lists"></div>
+      <p class="hint" id="listsEmpty">Henüz liste yok. Yukarıdaki + ile ilk listeni oluştur.</p>
+    </nav>
+
+    <div class="rail-foot">
+      <button class="btn primary" id="dlAllBtn" type="button">Kayıtlı kanalları M3U indir</button>
+      <button id="backupBtn" type="button">Listeleri yedekle</button>
+      <button id="restoreBtn" type="button">Yedeği yükle</button>
+      <button id="helpBtn" type="button">Klavye kısayolları (?)</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <section class="channels" aria-label="Kanallar">
+    <div class="ch-head">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menüyü aç"></button>
+      <div class="ch-title">
+        <h2 id="viewTitle">Yüklenen kanallar</h2>
+        <div class="ch-meta" id="viewMeta"></div>
+      </div>
+      <button class="btn ghost" id="bulkAdd" hidden>Hepsini listeye ekle</button>
+      <button class="icon-btn" id="viewMenu" type="button" aria-label="Liste işlemleri" title="Liste işlemleri" data-pop-anchor></button>
+    </div>
+    <div class="ch-tools">
+      <input type="search" id="search" placeholder="Kanal ara" aria-label="Kanal ara">
+      <select id="group" aria-label="Gruba göre filtrele" hidden></select>
+    </div>
+    <div class="scanbar" id="scanbar" hidden>
+      <div class="scan-main"><div id="scanTxt"></div><div class="scan-prog"><i id="scanFill"></i></div></div>
+      <button class="btn ghost" id="scanStop" type="button">Durdur</button>
+    </div>
+    <div class="ch-list" id="chList"></div>
+  </section>
+
+  <section class="stage" aria-label="Oynatıcı">
+    <div class="screen">
+      <video id="video" controls playsinline controlslist="nofullscreen"></video>
+      <div class="testcard" id="testcard">
+        <div class="tc-bars"></div><div class="tc-mid"></div><div class="tc-low"></div>
+        <div class="tc-msg">
+          <h3 id="tcTitle">Sinyal yok</h3>
+          <p id="tcText">Soldan bir kanal seç ya da bir M3U dosyası yükle.</p>
+          <button class="btn primary" id="tcLoad">M3U yükle</button>
+          <button class="btn primary" id="tcResume" hidden>Devam et</button>
+          <button class="btn primary" id="tcRetry" hidden>Tekrar dene</button>
+        </div>
+      </div>
+      <div class="loading" id="loading" hidden><span class="spin"></span><span id="loadingTxt">Bağlanıyor…</span></div>
+      <div class="osd" id="osd" aria-live="polite"><span class="osd-num" id="osdNum"></span><span class="osd-txt"><span id="osdName"></span><span id="osdGrp"></span></span></div>
+      <div class="ovl" id="ovl" hidden>
+        <button class="ovl-btn" id="backBtn" type="button" aria-label="Son kanala dön" title="Son kanala dön (B)" disabled></button>
+        <button class="ovl-btn" id="setBtn" type="button" aria-label="Kalite, ses ve altyazı" title="Kalite · Ses · Altyazı" data-pop-anchor></button>
+        <button class="ovl-btn" id="pipBtn" type="button" aria-label="Küçük pencerede oynat" title="Picture-in-Picture (P)"></button>
+        <button class="ovl-btn" id="fsBtn" type="button" aria-label="Tam ekran" title="Tam ekran (F)"></button>
+      </div>
+    </div>
+    <div class="nowbar">
+      <div class="now-info">
+        <div id="nowName">Kanal seçilmedi</div>
+        <div id="nowGrp"></div>
+      </div>
+      <div class="now-ctrl">
+        <button class="icon-btn" id="prevBtn" aria-label="Önceki kanal" disabled></button>
+        <button class="icon-btn" id="nextBtn" aria-label="Sonraki kanal" disabled></button>
+        <button class="icon-btn" id="nowFav" aria-label="Favorilere ekle" title="Favorilere ekle (S)" disabled></button>
+        <button class="icon-btn pick-btn" id="nowAdd" aria-label="Listeye ekle" disabled></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="pop" hidden></div>
+<div id="toast" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script>
+/* Eski tarayıcı yamaları */
+(function(){
+  var E=Element.prototype;
+  function node(x){return x&&x.nodeType?x:document.createTextNode(String(x))}
+  [E,DocumentFragment.prototype].forEach(function(p){
+    if(!p.append)p.append=function(){for(var i=0;i<arguments.length;i++)this.appendChild(node(arguments[i]))};
+    if(!p.replaceChildren)p.replaceChildren=function(){while(this.firstChild)this.removeChild(this.firstChild);this.append.apply(this,arguments)};
+  });
+  if(!E.remove)E.remove=function(){if(this.parentNode)this.parentNode.removeChild(this)};
+  if(!E.matches)E.matches=E.msMatchesSelector||E.webkitMatchesSelector;
+  if(!E.closest)E.closest=function(s){var n=this;while(n&&n.nodeType===1){if(n.matches(s))return n;n=n.parentNode}return null};
+  if(!window.AbortController)window.AbortController=function(){this.signal=undefined;this.abort=function(){}};
+  var d=document.getElementById('dlg');
+  if(d&&!d.showModal){
+    d.style.display='none';
+    d.showModal=function(){d.setAttribute('open','');d.style.display='block'};
+    d.close=function(){d.removeAttribute('open');d.style.display='none';var e=document.createEvent('Event');e.initEvent('close',false,false);d.dispatchEvent(e)};
+    try{Object.defineProperty(d,'open',{get:function(){return d.hasAttribute('open')}})}catch(x){}
+  }
+  /* Pointer desteği olmayan cihazlarda dışarı dokununca menüyü kapat */
+  if(!window.PointerEvent){
+    var f=function(ev){var p=document.getElementById('pop');
+      if(p&&!p.hidden&&!p.contains(ev.target)&&!ev.target.closest('[data-pop-anchor]'))p.hidden=true};
+    document.addEventListener('touchstart',f);document.addEventListener('mousedown',f);
+  }
+  var t=document.createElement('div');t.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';
+  t.appendChild(document.createElement('div'));t.appendChild(document.createElement('div'));
+  document.body.appendChild(t);
+  if(t.scrollHeight!==1)document.documentElement.className+=' nogap';
+  t.parentNode.removeChild(t);
+})();
+</script>
+<script>
+"use strict";
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+(function () {
+    'use strict';
+    /* ---------- Yardımcılar ---------- */
+    var $ = function (s) { return document.querySelector(s); };
+    var COLORS = ['#f2c14e', '#46c7d1', '#59d38a', '#e5599b', '#ef6254', '#5b7cfa'];
+    var PAGE = 120;
+    var MAX_RECENT = 50;
+    var MAX_RETRY = 3;
+    var ICONS = {
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>',
+        more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+        prev: '<path d="M15 5l-7 7 7 7"/>',
+        next: '<path d="M9 5l7 7-7 7"/>',
+        menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        star: '<path d="M12 3.6l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8-4.2-4.1 5.8-.9z"/>',
+        refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+        pip: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1"/>',
+        full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+        tune: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+        back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+        grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>'
+    };
+    function icon(name) {
+        var s = document.createElement('span');
+        s.className = 'ic';
+        s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+        return s;
+    }
+    function el(tag, attrs) {
+        var e_1, _a, e_2, _b;
+        if (attrs === void 0) { attrs = {}; }
+        var kids = [];
+        for (var _i = 2; _i < arguments.length; _i++) {
+            kids[_i - 2] = arguments[_i];
+        }
+        var n = document.createElement(tag);
+        try {
+            for (var _c = __values(Object.entries(attrs)), _d = _c.next(); !_d.done; _d = _c.next()) {
+                var _e = __read(_d.value, 2), k = _e[0], v = _e[1];
+                if (k === 'class')
+                    n.className = v;
+                else if (k.startsWith('on'))
+                    n[k] = v;
+                else
+                    n.setAttribute(k, v);
+            }
+        }
+        catch (e_1_1) { e_1 = { error: e_1_1 }; }
+        finally {
+            try {
+                if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+            }
+            finally { if (e_1) throw e_1.error; }
+        }
+        try {
+            for (var kids_1 = __values(kids), kids_1_1 = kids_1.next(); !kids_1_1.done; kids_1_1 = kids_1.next()) {
+                var k = kids_1_1.value;
+                if (k == null || k === false)
+                    continue;
+                n.append(k.nodeType ? k : document.createTextNode(k));
+            }
+        }
+        catch (e_2_1) { e_2 = { error: e_2_1 }; }
+        finally {
+            try {
+                if (kids_1_1 && !kids_1_1.done && (_b = kids_1.return)) _b.call(kids_1);
+            }
+            finally { if (e_2) throw e_2.error; }
+        }
+        return n;
+    }
+    var isDirectUrl = function (u) { return /\.(mp4|mkv|ts|avi|webm|mp3|aac|ogg|flv)(\?|#|$)/i.test(u); };
+    /* ---------- Kayıt: listeler/favoriler/geçmiş (localStorage) ---------- */
+    var KEY = 'kumanda.v1';
+    var store = { lists: [], favs: [], recent: [], view: 'source', proxy: '', lastUrl: '' };
+    var storageWarned = false;
+    try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+            var p = JSON.parse(raw);
+            if (p && Array.isArray(p.lists))
+                store = Object.assign(store, p);
+        }
+    }
+    catch (e) { }
+    if (!Array.isArray(store.favs))
+        store.favs = [];
+    if (!Array.isArray(store.recent))
+        store.recent = [];
+    var savedUrls = new Set();
+    var favUrls = new Set();
+    function rebuildSaved() {
+        savedUrls = new Set(store.lists.flatMap(function (l) { return l.channels.map(function (c) { return c.url; }); }));
+        favUrls = new Set(store.favs.map(function (c) { return c.url; }));
+    }
+    function persist() {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(store));
+        }
+        catch (e) {
+            if (!storageWarned) {
+                storageWarned = true;
+                toast('Tarayıcı kaydetmeye izin vermiyor. Listeler yalnızca bu oturumda kalır.');
+            }
+        }
+    }
+    function save() { rebuildSaved(); persist(); }
+    rebuildSaved();
+    /* ---------- Kayıt: yüklenen M3U kaynağı (IndexedDB, büyük listeler için) ---------- */
+    var dbp = null;
+    var db = function () { return dbp || (dbp = new Promise(function (res, rej) {
+        if (!window.indexedDB)
+            return rej(new Error('IndexedDB yok'));
+        var r = indexedDB.open('kumanda', 1);
+        r.onupgradeneeded = function () { return r.result.createObjectStore('kv'); };
+        r.onsuccess = function () { return res(r.result); };
+        r.onerror = function () { return rej(r.error); };
+    })); };
+    function kvGet(k) {
+        return __awaiter(this, void 0, void 0, function () {
+            var d_1, e_3;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        _a.trys.push([0, 3, , 4]);
+                        return [4 /*yield*/, db()];
+                    case 1:
+                        d_1 = _a.sent();
+                        return [4 /*yield*/, new Promise(function (res, rej) {
+                                var q = d_1.transaction('kv').objectStore('kv').get(k);
+                                q.onsuccess = function () { return res(q.result); };
+                                q.onerror = function () { return rej(q.error); };
+                            })];
+                    case 2: return [2 /*return*/, _a.sent()];
+                    case 3:
+                        e_3 = _a.sent();
+                        return [2 /*return*/, undefined];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function kvSet(k, v) {
+        return __awaiter(this, void 0, void 0, function () {
+            var d_2, e_4;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        _a.trys.push([0, 3, , 4]);
+                        return [4 /*yield*/, db()];
+                    case 1:
+                        d_2 = _a.sent();
+                        return [4 /*yield*/, new Promise(function (res, rej) {
+                                var t = d_2.transaction('kv', 'readwrite');
+                                t.objectStore('kv').put(v, k);
+                                t.oncomplete = res;
+                                t.onerror = t.onabort = function () { return rej(t.error); };
+                            })];
+                    case 2:
+                        _a.sent();
+                        return [2 /*return*/, true];
+                    case 3:
+                        e_4 = _a.sent();
+                        return [2 /*return*/, false];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    var srcTimer, srcWarned = false, sourceTouched = false;
+    function saveSource() {
+        var _this = this;
+        clearTimeout(srcTimer);
+        srcTimer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
+            var ok;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0: return [4 /*yield*/, kvSet('source', source)];
+                    case 1:
+                        ok = _a.sent();
+                        if (!ok && !srcWarned) {
+                            srcWarned = true;
+                            toast('Tarayıcı yüklenen kanalları saklamaya izin vermiyor. Sayfa yenilenince liste kaybolur.');
+                        }
+                        return [2 /*return*/];
+                }
+            });
+        }); }, 250);
+    }
+    var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+    var listById = function (id) { return store.lists.find(function (l) { return l.id === id; }); };
+    var nextColor = function () { return COLORS[store.lists.length % COLORS.length]; };
+    /* ---------- Durum ---------- */
+    var source = { name: '', channels: [], url: '', proxy: '' };
+    var view = 'source'; // 'source' | 'fav' | 'recent' | liste id
+    var shown = [];
+    var rendered = 0;
+    var current = null;
+    var hls = null;
+    var playToken = 0;
+    var numMap = new Map(); // kanal nesnesi -> görünümdeki sıra numarası
+    var health = new Map(); // url -> 'ok' | 'dead' (tarama sonuçları, oturum boyunca)
+    // Favoriler, düzenlenebilir bir liste gibi davranır
+    var favList = {
+        id: 'fav', name: 'Favoriler',
+        get channels() { return store.favs; },
+        set channels(v) { store.favs = v; }
+    };
+    var userList = function (id) { return (id === 'fav' ? favList : listById(id)); };
+    var currentChannels = function () {
+        if (view === 'source')
+            return source.channels;
+        if (view === 'recent')
+            return store.recent;
+        var l = userList(view);
+        return l ? l.channels : [];
+    };
+    function viewName() {
+        if (view === 'source')
+            return source.name || 'Yüklenen kanallar';
+        if (view === 'recent')
+            return 'Son izlenenler';
+        var l = userList(view);
+        return l ? l.name : '';
+    }
+    function setViewChannels(arr) {
+        if (view === 'source') {
+            source.channels = arr;
+            saveSource();
+        }
+        else if (view === 'recent')
+            store.recent = arr;
+        else {
+            var l = userList(view);
+            if (l)
+                l.channels = arr;
+        }
+        save();
+    }
+    var filterActive = function () { return searchEl.value.trim() !== '' || groupEl.value !== ''; };
+    /* ---------- Elemanlar ---------- */
+    var app = $('#app');
+    var chList = $('#chList');
+    var searchEl = $('#search');
+    var groupEl = $('#group');
+    var video = $('#video');
+    var listsEl = $('#lists');
+    var pop = $('#pop');
+    var dlg = $('#dlg');
+    var screenEl = $('.screen');
+    $('#newListBtn').append(icon('plus'));
+    $('#menuBtn').append(icon('menu'));
+    $('#prevBtn').append(icon('prev'));
+    $('#nextBtn').append(icon('next'));
+    $('#viewMenu').append(icon('more'));
+    $('#srcRefresh').append(icon('refresh'));
+    $('#backBtn').append(icon('back'));
+    $('#setBtn').append(icon('tune'));
+    $('#pipBtn').append(icon('pip'));
+    $('#fsBtn').append(icon('full'));
+    setSavedIcon($('#nowAdd'), false);
+    setFavIcon($('#nowFav'), false);
+    /* ---------- M3U ayrıştırma ---------- */
+    function sepComma(line) {
+        var q = false;
+        for (var i = 0; i < line.length; i++) {
+            var c = line[i];
+            if (c === '"')
+                q = !q;
+            else if (c === ',' && !q)
+                return i;
+        }
+        return -1;
+    }
+    function attr(s, key) {
+        var m = s.match(new RegExp(key + '="([^"]*)"', 'i'));
+        return m ? m[1].trim() : '';
+    }
+    function parseM3U(text) {
+        var e_5, _a;
+        var out = [];
+        var cur = null, grp = '';
+        try {
+            for (var _b = __values(text.split(/\r?\n/)), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var raw = _c.value;
+                var line = raw.trim();
+                if (!line)
+                    continue;
+                if (line.startsWith('#EXTINF:')) {
+                    var i = sepComma(line);
+                    var attrs = i > -1 ? line.slice(0, i) : line;
+                    var name_1 = (i > -1 ? line.slice(i + 1).trim() : '') || attr(attrs, 'tvg-name') || 'İsimsiz';
+                    cur = { name: name_1, url: '', logo: attr(attrs, 'tvg-logo'), group: attr(attrs, 'group-title') || grp };
+                    var folder = attr(attrs, 'kumanda-list'), fav = attr(attrs, 'kumanda-fav');
+                    if (folder || fav) {
+                        cur.folder = folder;
+                        cur.fav = fav === '1';
+                        cur.og = attr(attrs, 'kumanda-group');
+                    }
+                    grp = '';
+                }
+                else if (line.startsWith('#EXTGRP:')) {
+                    grp = line.slice(8).trim();
+                }
+                else if (!line.startsWith('#')) {
+                    if (cur) {
+                        cur.url = line;
+                        out.push(cur);
+                        cur = null;
+                    }
+                    else if (/^(https?|rtmp|rtsp):\/\//i.test(line)) {
+                        var nm = 'İsimsiz';
+                        try {
+                            nm = decodeURIComponent(line.split('?')[0].split('/').pop() || 'İsimsiz');
+                        }
+                        catch (e) { }
+                        out.push({ name: nm, url: line, logo: '', group: '' });
+                    }
+                }
+            }
+        }
+        catch (e_5_1) { e_5 = { error: e_5_1 }; }
+        finally {
+            try {
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            }
+            finally { if (e_5) throw e_5.error; }
+        }
+        return out;
+    }
+    function toM3U(list) {
+        var q = function (s) { return (s || '').replace(/"/g, "'"); };
+        return '#EXTM3U\n' + list.channels.map(function (c) {
+            return "#EXTINF:-1 tvg-logo=\"".concat(q(c.logo), "\" group-title=\"").concat(q(c.group), "\",").concat(c.name, "\n").concat(c.url);
+        }).join('\n') + '\n';
+    }
+    function download(name, text, type) {
+        var url = URL.createObjectURL(new Blob([text], { type: type }));
+        var a = el('a', { href: url, download: name });
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { return URL.revokeObjectURL(url); }, 1500);
+    }
+    /* ---------- Bildirim ---------- */
+    var toastTimer;
+    function toast(msg, action) {
+        var t = $('#toast');
+        t.innerHTML = '';
+        t.append(el('span', {}, msg));
+        if (action) {
+            var b = el('button', { type: 'button' }, action.label);
+            b.onclick = function () { t.hidden = true; action.fn(); };
+            t.append(b);
+        }
+        t.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.hidden = true; }, action ? 8000 : Math.min(9000, Math.max(3600, msg.length * 55)));
+    }
+    /* ---------- Açılır pencere (popover) ---------- */
+    function showPop(anchor, content) {
+        pop.innerHTML = '';
+        pop.append(content);
+        pop._anchor = anchor;
+        pop.style.visibility = 'hidden';
+        pop.hidden = false;
+        var r = anchor.getBoundingClientRect();
+        var pw = pop.offsetWidth, ph = pop.offsetHeight;
+        var left = Math.min(Math.max(8, r.right - pw), innerWidth - pw - 8);
+        var top = r.bottom + 6;
+        if (top + ph > innerHeight - 8)
+            top = Math.max(8, r.top - ph - 6);
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+        pop.style.visibility = '';
+    }
+    function closePop() { pop.hidden = true; pop._anchor = null; }
+    document.addEventListener('pointerdown', function (e) {
+        if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-pop-anchor]'))
+            closePop();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closePop();
+            app.classList.remove('drawer');
+        }
+    });
+    var lastW = innerWidth;
+    var typingInPop = function () { return !pop.hidden && pop.contains(document.activeElement); };
+    window.addEventListener('resize', function () {
+        // Mobilde klavye açılınca yükseklik değişir; yalnızca genişlik değiştiyse (döndürme) kapat
+        var w = innerWidth, changed = w !== lastW;
+        lastW = w;
+        if (changed || !typingInPop())
+            closePop();
+    });
+    chList.addEventListener('scroll', function () { if (!typingInPop())
+        closePop(); }, { passive: true });
+    function openMenu(anchor, items) {
+        if (!pop.hidden && pop._anchor === anchor)
+            return closePop();
+        var wrap = el('div');
+        items.forEach(function (it) {
+            var b = el('button', { type: 'button', class: 'menu-item' + (it.danger ? ' danger' : '') }, it.label);
+            b.onclick = function () { closePop(); it.fn(); };
+            wrap.append(b);
+        });
+        showPop(anchor, wrap);
+    }
+    /* Listeye ekleme seçici */
+    function openPicker(anchor, chans, afterChange) {
+        if (!pop.hidden && pop._anchor === anchor)
+            return closePop();
+        var single = chans.length === 1;
+        var build = function () {
+            var wrap = el('div');
+            wrap.append(el('div', { class: 'pop-title' }, single ? 'Listeye ekle' : chans.length + ' kanalı listeye ekle'));
+            if (!store.lists.length) {
+                wrap.append(el('div', { class: 'pop-empty' }, 'Henüz listen yok. Aşağıdan ilkini oluştur.'));
+            }
+            else {
+                var box_1 = el('div', { class: 'pick-list' });
+                store.lists.forEach(function (l) {
+                    var has = single && l.channels.some(function (c) { return c.url === chans[0].url; });
+                    var b = el('button', { type: 'button', class: 'pick-item' + (has ? ' on' : '') }, el('span', { class: 'chip', style: '--c:' + l.color }), el('span', { class: 'nm' }, l.name), icon('check'));
+                    b.onclick = function () {
+                        if (single) {
+                            if (has)
+                                l.channels = l.channels.filter(function (c) { return c.url !== chans[0].url; });
+                            else
+                                addChannels(l, chans);
+                            save();
+                            renderRail();
+                            afterChange && afterChange();
+                            if (view === l.id)
+                                applyFilter();
+                            pop.replaceChildren(build());
+                        }
+                        else {
+                            var n = addChannels(l, chans);
+                            save();
+                            renderRail();
+                            afterChange && afterChange();
+                            closePop();
+                            toast(n + ' kanal “' + l.name + '” listesine eklendi');
+                        }
+                    };
+                    box_1.append(b);
+                });
+                wrap.append(box_1);
+            }
+            if (matchMedia('(max-width:699px)').matches) {
+                var nb = el('button', { type: 'button', class: 'menu-item' }, 'Yeni liste oluştur…');
+                nb.onclick = function () { closePop(); newListDialog({ channels: chans, after: afterChange }); };
+                wrap.append(el('div', { class: 'newrow' }, nb));
+                return wrap;
+            }
+            var inp = el('input', { type: 'text', maxlength: '40', placeholder: 'Yeni liste adı', 'aria-label': 'Yeni liste adı' });
+            var go = el('button', { type: 'button', class: 'btn primary' }, 'Oluştur');
+            var create = function () {
+                var name = inp.value.trim();
+                if (!name) {
+                    inp.focus();
+                    return;
+                }
+                var l = createList(name, nextColor(), chans);
+                closePop();
+                afterChange && afterChange();
+                toast('“' + l.name + '” oluşturuldu, ' + l.channels.length + ' kanal eklendi');
+            };
+            go.onclick = create;
+            inp.onkeydown = function (e) { if (e.key === 'Enter') {
+                e.preventDefault();
+                create();
+            } };
+            wrap.append(el('div', { class: 'newrow' }, inp, go));
+            return wrap;
+        };
+        showPop(anchor, build());
+    }
+    /* ---------- Liste işlemleri ---------- */
+    function addChannels(l, chans) {
+        var have = new Set(l.channels.map(function (c) { return c.url; }));
+        var n = 0;
+        chans.forEach(function (c) {
+            if (!c.url || have.has(c.url))
+                return;
+            have.add(c.url);
+            l.channels.push({ name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' });
+            n++;
+        });
+        return n;
+    }
+    function createList(name, color, chans) {
+        var l = { id: uid(), name: name, color: color, channels: [] };
+        if (chans)
+            addChannels(l, chans);
+        store.lists.push(l);
+        save();
+        setView(l.id);
+        return l;
+    }
+    /* ---------- Pencere (dialog) ---------- */
+    function modal(_a) {
+        var title = _a.title, build = _a.build, _b = _a.confirmText, confirmText = _b === void 0 ? 'Kaydet' : _b, _c = _a.danger, danger = _c === void 0 ? false : _c, _d = _a.hideCancel, hideCancel = _d === void 0 ? false : _d, onSubmit = _a.onSubmit;
+        dlg.innerHTML = '';
+        var form = el('form');
+        form.append(el('h3', {}, title));
+        var body = el('div');
+        build(body);
+        form.append(body);
+        var actions = el('div', { class: 'dlg-actions' });
+        if (!hideCancel) {
+            var cancel = el('button', { type: 'button', class: 'btn ghost' }, 'Vazgeç');
+            cancel.onclick = function () { return dlg.close(); };
+            actions.append(cancel);
+        }
+        actions.append(el('button', { type: 'submit', class: 'btn ' + (danger ? 'danger' : 'primary') }, confirmText));
+        form.append(actions);
+        form.onsubmit = function (e) {
+            e.preventDefault();
+            if (onSubmit() !== false)
+                dlg.close();
+        };
+        dlg.append(form);
+        dlg.showModal();
+        var first = form.querySelector('input[type=text],textarea');
+        if (first)
+            first.focus();
+    }
+    var field = function (label, node) { return el('div', { class: 'field' }, el('span', { class: 'flabel' }, label), node); };
+    function swatchPicker(selected) {
+        var value = selected;
+        var node = el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Renk' });
+        COLORS.forEach(function (c) {
+            var b = el('button', { type: 'button', class: 'sw', style: '--c:' + c, role: 'radio', 'aria-checked': String(c === value), 'aria-label': 'Renk ' + c });
+            b.onclick = function () {
+                value = c;
+                node.querySelectorAll('.sw').forEach(function (x) { return x.setAttribute('aria-checked', String(x === b)); });
+            };
+            node.append(b);
+        });
+        return { node: node, get: function () { return value; } };
+    }
+    function newListDialog(opts) {
+        if (opts === void 0) { opts = {}; }
+        var fixed = opts.channels;
+        var hasSrc = source.channels.length > 0;
+        var nameInp, sw;
+        modal({
+            title: 'Yeni liste',
+            confirmText: 'Oluştur',
+            build: function (b) {
+                nameInp = el('input', { type: 'text', maxlength: '40', placeholder: 'Örn. Haber kanalları', 'aria-label': 'Liste adı',
+                    value: opts.name || (hasSrc && !fixed ? source.name : '') });
+                b.append(field('Liste adı', nameInp));
+                sw = swatchPicker(nextColor());
+                b.append(field('Renk', sw.node));
+                if (fixed) {
+                    b.append(el('p', { class: 'note' }, fixed.length + ' kanal bu listeye eklenecek.'));
+                }
+                else if (hasSrc) {
+                    var opt = function (val, text, checked) { return el('label', { class: 'opt' }, el('input', __assign({ type: 'radio', name: 'mode', value: val }, (checked ? { checked: '' } : {}))), el('span', {}, text)); };
+                    b.append(opt('all', 'Yüklenen ' + source.channels.length + ' kanalın tamamını ekle', true), opt('empty', 'Boş liste oluştur, kanalları sonra ekleyeceğim', false));
+                }
+            },
+            onSubmit: function () {
+                var name = nameInp.value.trim();
+                if (!name) {
+                    nameInp.focus();
+                    return false;
+                }
+                var mode = dlg.querySelector('input[name=mode]:checked');
+                var chans = fixed;
+                if (!chans && mode && mode.value === 'all')
+                    chans = source.channels;
+                var l = createList(name, sw.get(), chans);
+                if (opts.after)
+                    opts.after();
+                toast('“' + l.name + '” oluşturuldu' + (chans ? ', ' + l.channels.length + ' kanal eklendi' : ''));
+            }
+        });
+    }
+    function editListDialog(l) {
+        var nameInp, sw;
+        modal({
+            title: 'Listeyi düzenle',
+            build: function (b) {
+                nameInp = el('input', { type: 'text', maxlength: '40', value: l.name, 'aria-label': 'Liste adı' });
+                b.append(field('Liste adı', nameInp));
+                sw = swatchPicker(l.color);
+                b.append(field('Renk', sw.node));
+            },
+            onSubmit: function () {
+                var name = nameInp.value.trim();
+                if (!name) {
+                    nameInp.focus();
+                    return false;
+                }
+                l.name = name;
+                l.color = sw.get();
+                save();
+                renderRail();
+                updateHead();
+                applyAccent();
+            }
+        });
+    }
+    function deleteListDialog(l) {
+        modal({
+            title: 'Listeyi sil',
+            confirmText: 'Sil',
+            danger: true,
+            build: function (b) {
+                b.append(el('p', { class: 'note' }, '“' + l.name + '” listesi silinecek. İçindeki ' + l.channels.length + ' kanal bu listeden kalkar, yüklediğin M3U dosyası etkilenmez.'));
+            },
+            onSubmit: function () {
+                store.lists = store.lists.filter(function (x) { return x.id !== l.id; });
+                save();
+                if (view === l.id)
+                    setView('source');
+                else {
+                    renderRail();
+                    refreshSaved();
+                }
+                toast('“' + l.name + '” silindi');
+            }
+        });
+    }
+    function renameDialog(ch, row) {
+        var inp;
+        modal({
+            title: 'Kanalı yeniden adlandır',
+            build: function (b) {
+                inp = el('input', { type: 'text', maxlength: '120', value: ch.name, 'aria-label': 'Kanal adı' });
+                b.append(field('Kanal adı', inp));
+                setTimeout(function () { return inp.select(); }, 0);
+            },
+            onSubmit: function () {
+                var n = inp.value.trim();
+                if (!n) {
+                    inp.focus();
+                    return false;
+                }
+                ch.name = n;
+                save();
+                var nt = row && row.querySelector('.nt');
+                if (nt)
+                    nt.textContent = n;
+                if (current && current.url === ch.url) {
+                    $('#nowName').textContent = n;
+                    document.title = n + ' · Kumanda';
+                }
+            }
+        });
+    }
+    function pasteDialog() {
+        var ta;
+        modal({
+            title: 'M3U içeriğini yapıştır',
+            confirmText: 'Yükle',
+            build: function (b) {
+                ta = el('textarea', { placeholder: '#EXTM3U\n#EXTINF:-1,Kanal adı\nhttps://…', 'aria-label': 'M3U içeriği' });
+                b.append(ta);
+            },
+            onSubmit: function () {
+                var t = ta.value.trim();
+                if (!t) {
+                    ta.focus();
+                    return false;
+                }
+                loadM3U(t, 'Yapıştırılan liste');
+            }
+        });
+    }
+    function helpDialog() {
+        modal({
+            title: 'Klavye kısayolları',
+            confirmText: 'Kapat',
+            hideCancel: true,
+            build: function (b) {
+                var rows = [
+                    ['↑  ↓', 'Önceki / sonraki kanal'],
+                    ['0–9', 'Kanal numarasına atla (Enter ile hemen git)'],
+                    ['B  ⌫', 'Son izlenen kanala dön'],
+                    ['F', 'Tam ekran'],
+                    ['M', 'Sesi kapat / aç'],
+                    ['P', 'Picture-in-Picture'],
+                    ['S', 'Favorilere ekle / çıkar'],
+                    ['/', 'Kanal aramaya git'],
+                    ['Esc', 'Aramadan çık, menüyü kapat'],
+                    ['?', 'Bu pencere']
+                ];
+                var g = el('div', { class: 'keys' });
+                rows.forEach(function (_a) {
+                    var _b = __read(_a, 2), k = _b[0], d = _b[1];
+                    return g.append(el.apply(void 0, __spreadArray(['span', {}], __read(k.split('  ').map(function (x) { return el('kbd', {}, x); })), false)), el('span', {}, d));
+                });
+                b.append(g, el('p', { class: 'note small' }, 'Numara, açık olan listedeki sıraya göredir (kanal satırının solundaki sayı).'));
+            },
+            onSubmit: function () { }
+        });
+    }
+    /* ---------- Yükleme ---------- */
+    function applySource(chans, name, url, proxy) {
+        source = { name: name || 'Yüklenen kanallar', channels: chans, url: url || '', proxy: proxy || '' };
+        sourceTouched = true;
+        saveSource();
+        setView('source');
+    }
+    function loadM3U(text, name) {
+        var chans = parseM3U(text);
+        if (!chans.length) {
+            toast('Kanal bulunamadı. İçeriğin M3U biçiminde olduğundan emin ol.');
+            return false;
+        }
+        applySource(chans, name);
+        if (restoreFolders(chans)) {
+            toast('Klasörlerin geri yüklendi');
+            return true;
+        }
+        toast(chans.length + ' kanal yüklendi', { label: 'Listeye kaydet', fn: function () { return newListDialog(); } });
+        return true;
+    }
+    $('#openFile').onclick = function () { return $('#fileInput').click(); };
+    $('#tcLoad').onclick = function () { return $('#fileInput').click(); };
+    $('#pasteBtn').onclick = pasteDialog;
+    $('#fileInput').addEventListener('change', function (e) {
+        var f = e.target.files[0];
+        if (!f)
+            return;
+        var r = new FileReader();
+        r.onload = function (ev) { return loadM3U(String(ev.target.result), f.name.replace(/\.(m3u8?|txt)$/i, '')); };
+        r.onerror = function () { return toast('Dosya okunamadı'); };
+        r.readAsText(f);
+        e.target.value = '';
+    });
+    /* ---------- Linkten yükle / güncelle ---------- */
+    function fetchM3U(url, proxy) {
+        return __awaiter(this, void 0, void 0, function () {
+            var target, ctl, t, res;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        target = proxy
+                            ? (proxy.includes('{url}') ? proxy.replace('{url}', encodeURIComponent(url)) : proxy + encodeURIComponent(url))
+                            : url;
+                        ctl = new AbortController();
+                        t = setTimeout(function () { return ctl.abort(); }, 30000);
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, , 4, 5]);
+                        return [4 /*yield*/, fetch(target, { signal: ctl.signal })];
+                    case 2:
+                        res = _a.sent();
+                        if (!res.ok)
+                            throw new Error('HTTP ' + res.status);
+                        return [4 /*yield*/, res.text()];
+                    case 3: return [2 /*return*/, _a.sent()];
+                    case 4:
+                        clearTimeout(t);
+                        return [7 /*endfinally*/];
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function fetchErrMsg(err, url) {
+        if (err && err.message === 'EMPTY')
+            return 'Adresten kanal alınamadı. İçerik M3U biçiminde değil.';
+        if (location.protocol === 'https:' && /^http:/i.test(url))
+            return 'Bu sayfa https ile açıldığı için tarayıcı http:// adreslerine istek göndermiyor. https:// ile başlayan bir adres dene ya da dosyayı indirip yükle.';
+        if (err && err.name === 'AbortError')
+            return 'Sunucu 30 saniyede yanıt vermedi.';
+        if (err && /^HTTP /.test(err.message))
+            return 'Sunucu hata döndürdü (' + err.message + '). Bağlantıyı kontrol et.';
+        return 'Bağlantı kurulamadı. Sunucu tarayıcıdan erişime (CORS) izin vermiyor olabilir. Dosyayı indirip “M3U yükle” ile ekleyebilir ya da bir proxy adresi girebilirsin.';
+    }
+    function nameFromUrl(u) {
+        try {
+            var x = new URL(u);
+            var f = x.pathname.split('/').pop();
+            if (/\.m3u8?$/i.test(f))
+                return decodeURIComponent(f).replace(/\.m3u8?$/i, '');
+            return x.hostname;
+        }
+        catch (e) {
+            return 'Linkten yüklenen';
+        }
+    }
+    function loadFromUrl(url, proxy) {
+        return __awaiter(this, void 0, void 0, function () {
+            var text, chans;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0: return [4 /*yield*/, fetchM3U(url, proxy)];
+                    case 1:
+                        text = _a.sent();
+                        chans = parseM3U(text);
+                        if (!chans.length)
+                            throw new Error('EMPTY');
+                        applySource(chans, nameFromUrl(url), url, proxy);
+                        restoreFolders(chans);
+                        store.lastUrl = url;
+                        store.proxy = proxy || '';
+                        persist();
+                        toast(chans.length + ' kanal yüklendi. Güncellemek için kaynağın yanındaki ↻ simgesine dokun.', { label: 'Listeye kaydet', fn: function () { return newListDialog(); } });
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function urlDialog() {
+        var urlInp, proxyInp, errEl;
+        modal({
+            title: 'Linkten yükle',
+            confirmText: 'Yükle',
+            build: function (b) {
+                urlInp = el('input', { type: 'text', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://…/liste.m3u',
+                    'aria-label': 'M3U bağlantısı', value: source.url || store.lastUrl || '' });
+                proxyInp = el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://proxy.örnek.com/?url=',
+                    'aria-label': 'CORS proxy adresi', value: store.proxy || '' });
+                errEl = el('p', { class: 'err' });
+                errEl.hidden = true;
+                b.append(field('M3U bağlantısı', urlInp), field('CORS proxy (isteğe bağlı)', proxyInp), el('p', { class: 'note small' }, 'Bağlantı yalnızca bu tarayıcıda saklanır. Sonra tek dokunuşla güncelleyebilirsin. Sunucu tarayıcı erişimine izin vermiyorsa proxy adresi gerekir.'), errEl);
+            },
+            onSubmit: function () {
+                var u = urlInp.value.trim();
+                if (!/^https?:\/\//i.test(u)) {
+                    errEl.textContent = 'http:// ya da https:// ile başlayan bir adres gir.';
+                    errEl.hidden = false;
+                    urlInp.focus();
+                    return false;
+                }
+                var btn = dlg.querySelector('button[type=submit]');
+                btn.disabled = true;
+                btn.textContent = 'Yükleniyor…';
+                errEl.hidden = true;
+                loadFromUrl(u, proxyInp.value.trim())
+                    .then(function () { return dlg.close(); })
+                    .catch(function (err) {
+                    btn.disabled = false;
+                    btn.textContent = 'Yükle';
+                    errEl.textContent = fetchErrMsg(err, u);
+                    errEl.hidden = false;
+                });
+                return false;
+            }
+        });
+    }
+    var refreshing = false;
+    function refreshSource() {
+        return __awaiter(this, void 0, void 0, function () {
+            var text, chans, old_1, now_1, added, removed, err_1;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (!source.url)
+                            return [2 /*return*/, toast('Bu kaynak bir linkten yüklenmemiş')];
+                        if (refreshing)
+                            return [2 /*return*/];
+                        refreshing = true;
+                        $('#srcRefresh').classList.add('spin-on');
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, 4, 5]);
+                        return [4 /*yield*/, fetchM3U(source.url, source.proxy)];
+                    case 2:
+                        text = _a.sent();
+                        chans = parseM3U(text);
+                        if (!chans.length)
+                            throw new Error('EMPTY');
+                        old_1 = new Set(source.channels.map(function (c) { return c.url; }));
+                        now_1 = new Set(chans.map(function (c) { return c.url; }));
+                        added = __spreadArray([], __read(now_1), false).filter(function (u) { return !old_1.has(u); }).length;
+                        removed = __spreadArray([], __read(old_1), false).filter(function (u) { return !now_1.has(u); }).length;
+                        source.channels = chans;
+                        saveSource();
+                        if (view === 'source')
+                            setView('source');
+                        else
+                            renderRail();
+                        toast('Güncellendi: ' + chans.length + ' kanal (' + added + ' yeni, ' + removed + ' kalkan)');
+                        return [3 /*break*/, 5];
+                    case 3:
+                        err_1 = _a.sent();
+                        toast(fetchErrMsg(err_1, source.url));
+                        return [3 /*break*/, 5];
+                    case 4:
+                        refreshing = false;
+                        $('#srcRefresh').classList.remove('spin-on');
+                        return [7 /*endfinally*/];
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    $('#urlBtn').onclick = urlDialog;
+    $('#srcRefresh').onclick = refreshSource;
+    /* Yedekle / geri yükle */
+    // Her liste M3U içinde ayrı klasör (group-title) olarak yazılır
+    $('#dlAllBtn').onclick = function () {
+        var q = function (t) { return (t || '').replace(/"/g, "'"); };
+        var lines = [];
+        __spreadArray([favList], __read(store.lists), false).forEach(function (l) {
+            var mark = l === favList ? 'kumanda-fav="1"' : 'kumanda-list="' + q(l.name) + '"';
+            l.channels.forEach(function (c) { return lines.push('#EXTINF:-1 tvg-logo="' + q(c.logo) + '" group-title="' + q(l.name) + '" kumanda-group="' + q(c.group) + '" ' + mark + ',' + c.name + '\n' + c.url); });
+        });
+        if (!lines.length)
+            return toast('Kayıtlı kanal yok. Önce favorilere ya da bir listeye kanal ekle.');
+        download('kayitli-kanallar.m3u', '#EXTM3U\n' + lines.join('\n') + '\n', 'audio/x-mpegurl');
+        toast(lines.length + ' kanal klasörleriyle indirildi');
+    };
+    // İndirilen dosya yüklenince klasörleri ve favorileri geri kurar
+    function restoreFolders(chans) {
+        var found = false;
+        chans.forEach(function (c) {
+            if (!c.folder && !c.fav)
+                return;
+            found = true;
+            var l = c.fav ? favList : store.lists.find(function (x) { return x.name.replace(/"/g, "'") === c.folder; });
+            if (!l) {
+                l = { id: uid(), name: c.folder, color: nextColor(), channels: [] };
+                store.lists.push(l);
+            }
+            addChannels(l, [{ name: c.name, url: c.url, logo: c.logo, group: c.og }]);
+        });
+        if (found) {
+            save();
+            renderRail();
+        }
+        return found;
+    }
+    $('#backupBtn').onclick = function () {
+        if (!store.lists.length && !store.favs.length)
+            return toast('Yedeklenecek liste yok');
+        download('kumanda-listeler.json', JSON.stringify({ app: 'kumanda', version: 2, lists: store.lists, favorites: store.favs }, null, 2), 'application/json');
+    };
+    $('#restoreBtn').onclick = function () { return $('#restoreInput').click(); };
+    $('#restoreInput').addEventListener('change', function (e) {
+        var f = e.target.files[0];
+        if (!f)
+            return;
+        var r = new FileReader();
+        r.onload = function (ev) {
+            try {
+                var data = JSON.parse(String(ev.target.result));
+                if (!data || !Array.isArray(data.lists))
+                    throw 0;
+                var n_1 = 0, nf_1 = 0;
+                data.lists.forEach(function (l) {
+                    if (!l || typeof l.name !== 'string' || !Array.isArray(l.channels))
+                        return;
+                    var nl = { id: uid(), name: l.name, color: COLORS.includes(l.color) ? l.color : nextColor(), channels: [] };
+                    addChannels(nl, l.channels.filter(function (c) { return c && typeof c.url === 'string' && typeof c.name === 'string'; }));
+                    store.lists.push(nl);
+                    n_1++;
+                });
+                if (Array.isArray(data.favorites)) {
+                    var have_1 = new Set(store.favs.map(function (c) { return c.url; }));
+                    data.favorites.forEach(function (c) {
+                        if (!c || typeof c.url !== 'string' || typeof c.name !== 'string' || have_1.has(c.url))
+                            return;
+                        have_1.add(c.url);
+                        store.favs.push({ name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' });
+                        nf_1++;
+                    });
+                }
+                save();
+                renderRail();
+                refreshSaved();
+                toast(n_1 + ' liste' + (nf_1 ? ' ve ' + nf_1 + ' favori' : '') + ' geri yüklendi');
+            }
+            catch (err) {
+                toast('Bu dosya geçerli bir yedek değil');
+            }
+        };
+        r.readAsText(f);
+        e.target.value = '';
+    });
+    /* ---------- Sol menü çizimi ---------- */
+    function renderRail() {
+        $('#srcName').textContent = source.name || 'Yüklenen kanallar';
+        $('#srcCount').textContent = source.channels.length;
+        $('#favCount').textContent = store.favs.length;
+        $('#recentCount').textContent = store.recent.length;
+        $('#srcRefresh').hidden = !source.url;
+        $('#navSrc').classList.toggle('on', view === 'source');
+        $('#navFav').classList.toggle('on', view === 'fav');
+        $('#navRecent').classList.toggle('on', view === 'recent');
+        listsEl.innerHTML = '';
+        store.lists.forEach(function (l) {
+            var item = el('div', { class: 'nav-item' + (view === l.id ? ' on' : '') });
+            var main = el('button', { class: 'nav-main', type: 'button' }, el('span', { class: 'chip', style: '--c:' + l.color }), el('span', { class: 'nm' }, l.name), el('span', { class: 'ct' }, String(l.channels.length)));
+            main.onclick = function () { return setView(l.id); };
+            var more = el('button', { class: 'icon-btn', type: 'button', 'aria-label': l.name + ' işlemleri', 'data-pop-anchor': '' });
+            more.append(icon('more'));
+            more.onclick = function () { return openMenu(more, [
+                { label: 'Adı ve rengi düzenle', fn: function () { return editListDialog(l); } },
+                { label: 'M3U olarak indir', fn: function () { return l.channels.length ? download(l.name + '.m3u', toM3U(l), 'audio/x-mpegurl') : toast('Liste boş'); } },
+                { label: 'Listeyi sil', danger: true, fn: function () { return deleteListDialog(l); } }
+            ]); };
+            item.append(main, more);
+            listsEl.append(item);
+        });
+        $('#listsEmpty').hidden = store.lists.length > 0;
+    }
+    $('#srcBtn').onclick = function () { return setView('source'); };
+    $('#favBtn').onclick = function () { return setView('fav'); };
+    $('#recentBtn').onclick = function () { return setView('recent'); };
+    $('#newListBtn').onclick = function () { return newListDialog(); };
+    $('#helpBtn').onclick = helpDialog;
+    /* ---------- Görünüm ---------- */
+    function applyAccent() {
+        var l = listById(view);
+        app.style.setProperty('--accent', l ? l.color : '#f2c14e');
+    }
+    function setView(v) {
+        view = v;
+        store.view = v;
+        persist();
+        searchEl.value = '';
+        app.classList.remove('drawer');
+        closePop();
+        rebuildGroups();
+        applyAccent();
+        renderRail();
+        applyFilter();
+    }
+    function rebuildGroups() {
+        var gs = __spreadArray([], __read(new Set(currentChannels().map(function (c) { return c.group; }).filter(Boolean))), false).sort(function (a, b) { return a.localeCompare(b, 'tr'); });
+        groupEl.innerHTML = '';
+        groupEl.append(new Option('Tüm gruplar', ''));
+        gs.forEach(function (g) { return groupEl.append(new Option(g, g)); });
+        groupEl.value = '';
+        groupEl.hidden = gs.length < 2;
+    }
+    function applyFilter() {
+        var all = currentChannels();
+        numMap = new Map(all.map(function (c, i) { return [c, i + 1]; }));
+        chList.style.setProperty('--numw', (String(all.length).length * 7 + 6) + 'px');
+        var q = searchEl.value.trim().toLocaleLowerCase('tr');
+        var g = groupEl.value;
+        shown = all.filter(function (c) { return (!g || c.group === g) && (!q || c.name.toLocaleLowerCase('tr').includes(q)); });
+        renderChannels();
+        updateHead();
+    }
+    function refreshView() { rebuildGroups(); applyFilter(); renderRail(); refreshSaved(); }
+    function updateHead() {
+        $('#viewTitle').textContent = viewName();
+        var total = currentChannels().length;
+        $('#viewMeta').textContent = total
+            ? (shown.length === total ? total + ' kanal' : shown.length + ' / ' + total + ' kanal')
+            : '';
+        $('#bulkAdd').hidden = !(view === 'source' && shown.length > 0);
+    }
+    var searchTimer;
+    searchEl.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(applyFilter, 120); });
+    searchEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            clearTimeout(searchTimer);
+            applyFilter();
+            if (shown[0]) {
+                play(shown[0]);
+                searchEl.blur();
+            }
+        }
+        else if (e.key === 'Escape') {
+            if (searchEl.value) {
+                searchEl.value = '';
+                applyFilter();
+            }
+            else
+                searchEl.blur();
+        }
+    });
+    groupEl.addEventListener('change', applyFilter);
+    $('#bulkAdd').onclick = function (e) {
+        var b = e.currentTarget;
+        b.setAttribute('data-pop-anchor', '');
+        openPicker(b, shown.slice(), refreshSaved);
+    };
+    $('#menuBtn').onclick = function () { return app.classList.add('drawer'); };
+    $('#scrim').onclick = function () { return app.classList.remove('drawer'); };
+    /* ---------- Kanal listesi çizimi ---------- */
+    function emptyState() {
+        var box = el('div', { class: 'empty' });
+        if (currentChannels().length) {
+            box.append(el('h3', {}, 'Sonuç yok'), el('p', {}, 'Aramayı ya da grup filtresini değiştir.'));
+        }
+        else if (view === 'source') {
+            var open_1 = el('button', { class: 'btn primary', type: 'button' }, 'M3U yükle');
+            open_1.onclick = function () { return $('#fileInput').click(); };
+            var paste = el('button', { class: 'btn ghost', type: 'button' }, 'Yapıştır');
+            paste.onclick = pasteDialog;
+            var url = el('button', { class: 'btn ghost', type: 'button' }, 'Linkten yükle');
+            url.onclick = urlDialog;
+            box.append(el('h3', {}, 'Henüz kanal yok'), el('p', {}, 'Bir M3U dosyası yükle, linkini gir ya da içeriğini yapıştır.'), open_1, paste, url);
+        }
+        else if (view === 'fav') {
+            box.append(el('h3', {}, 'Henüz favori yok'), el('p', {}, 'Kanal satırındaki yıldıza dokunarak favorilerine ekleyebilirsin.'));
+            if (source.channels.length) {
+                var go = el('button', { class: 'btn primary', type: 'button' }, 'Yüklenen kanallara git');
+                go.onclick = function () { return setView('source'); };
+                box.append(go);
+            }
+        }
+        else if (view === 'recent') {
+            box.append(el('h3', {}, 'Henüz kanal izlemedin'), el('p', {}, 'İzlediğin kanallar burada, en yenisi üstte olacak şekilde listelenir.'));
+        }
+        else {
+            box.append(el('h3', {}, 'Bu liste boş'), el('p', {}, 'Yüklenen kanallar görünümünde her kanalın yanındaki + ile bu listeye kanal ekleyebilirsin.'));
+            if (source.channels.length) {
+                var go = el('button', { class: 'btn primary', type: 'button' }, 'Yüklenen kanallara git');
+                go.onclick = function () { return setView('source'); };
+                box.append(go);
+            }
+        }
+        return box;
+    }
+    function renderChannels() {
+        chList.innerHTML = '';
+        chList.scrollTop = 0;
+        rendered = 0;
+        if (!shown.length) {
+            chList.append(emptyState());
+            return;
+        }
+        appendChunk();
+    }
+    function appendChunk() {
+        var end = Math.min(rendered + PAGE, shown.length);
+        var frag = document.createDocumentFragment();
+        for (var i = rendered; i < end; i++)
+            frag.append(makeRow(shown[i]));
+        chList.append(frag);
+        rendered = end;
+    }
+    chList.addEventListener('scroll', function () {
+        if (rendered < shown.length && chList.scrollTop + chList.clientHeight > chList.scrollHeight - 600)
+            appendChunk();
+    });
+    function revealChannel(ch, block) {
+        if (block === void 0) { block = 'center'; }
+        var i = shown.findIndex(function (c) { return c.url === ch.url; });
+        if (i < 0)
+            return;
+        while (i >= rendered)
+            appendChunk();
+        var row = chList.children[i];
+        if (row)
+            row.scrollIntoView({ block: block });
+    }
+    function hashColor(s) {
+        var h = 0;
+        for (var i = 0; i < s.length; i++)
+            h = (h * 31 + s.charCodeAt(i)) | 0;
+        return COLORS[Math.abs(h) % COLORS.length];
+    }
+    function makeLogo(ch) {
+        var d = el('div', { class: 'logo' });
+        var initials = function () {
+            d.classList.remove('has-img');
+            d.textContent = ch.name.trim().slice(0, 2).toLocaleUpperCase('tr');
+            d.style.setProperty('--lc', hashColor(ch.name) + '33');
+            d.style.color = hashColor(ch.name);
+        };
+        if (ch.logo && /^https?:/i.test(ch.logo)) {
+            var img = el('img', { src: ch.logo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+            img.onerror = function () { d.innerHTML = ''; initials(); };
+            d.classList.add('has-img');
+            d.append(img);
+        }
+        else
+            initials();
+        return d;
+    }
+    function setSavedIcon(b, saved) {
+        b.classList.toggle('saved', saved);
+        b.replaceChildren(icon(saved ? 'check' : 'plus'));
+        b.setAttribute('aria-label', saved ? 'Listelerini düzenle' : 'Listeye ekle');
+    }
+    function setFavIcon(b, on) {
+        b.classList.toggle('on', on);
+        b.replaceChildren(icon('star'));
+        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', on ? 'Favorilerden çıkar' : 'Favorilere ekle');
+        b.title = on ? 'Favorilerden çıkar (S)' : 'Favorilere ekle (S)';
+    }
+    function refreshSaved() {
+        chList.querySelectorAll('.row').forEach(function (r) {
+            setSavedIcon(r.querySelector('.pick-btn'), savedUrls.has(r._ch.url));
+            setFavIcon(r.querySelector('.fav-btn'), favUrls.has(r._ch.url));
+        });
+        if (current) {
+            setSavedIcon($('#nowAdd'), savedUrls.has(current.url));
+            setFavIcon($('#nowFav'), favUrls.has(current.url));
+        }
+    }
+    function setRowHealth(r) {
+        var st = r.querySelector('.st');
+        var h = health.get(r._ch.url);
+        st.className = 'st' + (h ? ' ' + h : '');
+        st.title = h === 'dead' ? 'Çalışmıyor' : h === 'ok' ? 'Çalışıyor' : '';
+    }
+    function makeRow(ch) {
+        var row = el('div', { class: 'row', role: 'button', tabindex: '0' });
+        row._ch = ch;
+        if (current && current.url === ch.url)
+            row.classList.add('active');
+        var editable = !!userList(view);
+        if (editable && !filterActive()) {
+            var g = el('button', { class: 'grip', type: 'button', 'aria-label': 'Sırayı değiştir (sürükle ya da ↑ ↓ tuşları)', title: 'Sürükleyerek sırala' });
+            g.append(icon('grip'));
+            attachDrag(row, g);
+            row.append(g);
+        }
+        row.append(el('span', { class: 'num' }, String(numMap.get(ch) || '')), makeLogo(ch), el('div', { class: 'info' }, el('div', { class: 'name' }, el('span', { class: 'nt' }, ch.name), el('span', { class: 'st' })), ch.group ? el('div', { class: 'grp' }, ch.group) : null));
+        setRowHealth(row);
+        var acts = el('div', { class: 'acts' });
+        var fav = el('button', { class: 'row-act fav-btn', type: 'button' });
+        setFavIcon(fav, favUrls.has(ch.url));
+        fav.onclick = function (e) { e.stopPropagation(); toggleFav(ch); };
+        var pick = el('button', { class: 'row-act pick-btn', type: 'button', 'data-pop-anchor': '' });
+        setSavedIcon(pick, savedUrls.has(ch.url));
+        pick.onclick = function (e) { e.stopPropagation(); openPicker(pick, [ch], refreshSaved); };
+        acts.append(fav, pick);
+        if (editable || view === 'recent') {
+            var more_1 = el('button', { class: 'row-act', type: 'button', 'aria-label': 'Kanal işlemleri', 'data-pop-anchor': '' });
+            more_1.append(icon('more'));
+            more_1.onclick = function (e) {
+                e.stopPropagation();
+                var items = [];
+                if (editable) {
+                    items.push({ label: 'Yeniden adlandır', fn: function () { return renameDialog(ch, row); } });
+                    if (!filterActive() && row.previousElementSibling)
+                        items.push({ label: 'En başa taşı', fn: function () { chList.prepend(row); commitOrder(); chList.scrollTop = 0; } });
+                    items.push({ label: view === 'fav' ? 'Favorilerden çıkar' : 'Listeden çıkar', danger: true, fn: function () { return removeFromList(userList(view), ch, row); } });
+                }
+                else {
+                    items.push({ label: 'Geçmişten sil', danger: true, fn: function () { return removeFromHistory(ch, row); } });
+                }
+                openMenu(more_1, items);
+            };
+            acts.append(more_1);
+        }
+        row.append(acts);
+        row.onclick = function () { return play(ch); };
+        row.onkeydown = function (e) {
+            if (e.target !== row || numBuf)
+                return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                play(ch);
+            }
+        };
+        return row;
+    }
+    function renumber() {
+        numMap = new Map(currentChannels().map(function (c, i) { return [c, i + 1]; }));
+        chList.querySelectorAll('.row').forEach(function (r) { r.querySelector('.num').textContent = String(numMap.get(r._ch) || ''); });
+    }
+    function removeFromList(l, ch, row) {
+        if (!l || !ch)
+            return;
+        var idx = l.channels.findIndex(function (c) { return c.url === ch.url; });
+        if (idx < 0)
+            return;
+        l.channels.splice(idx, 1);
+        save();
+        var si = shown.indexOf(ch);
+        if (si > -1) {
+            shown.splice(si, 1);
+            if (si < rendered)
+                rendered--;
+        }
+        if (row)
+            row.remove();
+        renumber();
+        renderRail();
+        updateHead();
+        refreshSaved();
+        if (!shown.length)
+            renderChannels();
+        toast('“' + ch.name + '” ' + (l.id === 'fav' ? 'favorilerden' : 'listeden') + ' çıkarıldı', {
+            label: 'Geri al',
+            fn: function () {
+                l.channels.splice(Math.min(idx, l.channels.length), 0, ch);
+                save();
+                renderRail();
+                if (view === l.id) {
+                    rebuildGroups();
+                    applyFilter();
+                }
+                else
+                    refreshSaved();
+            }
+        });
+    }
+    function removeFromHistory(ch, row) {
+        store.recent = store.recent.filter(function (c) { return c.url !== ch.url; });
+        persist();
+        var si = shown.indexOf(ch);
+        if (si > -1) {
+            shown.splice(si, 1);
+            if (si < rendered)
+                rendered--;
+        }
+        if (row)
+            row.remove();
+        renumber();
+        renderRail();
+        updateHead();
+        updateBack();
+        if (!shown.length)
+            renderChannels();
+    }
+    function clearRecent() {
+        if (!store.recent.length)
+            return toast('Geçmiş zaten boş');
+        var before = store.recent;
+        store.recent = [];
+        persist();
+        refreshView();
+        updateBack();
+        toast('Geçmiş temizlendi', { label: 'Geri al', fn: function () { store.recent = before; persist(); refreshView(); updateBack(); } });
+    }
+    function toggleFav(ch) {
+        if (favUrls.has(ch.url)) {
+            if (view === 'fav') {
+                var row = __spreadArray([], __read(chList.querySelectorAll('.row')), false).find(function (r) { return r._ch.url === ch.url; });
+                removeFromList(favList, store.favs.find(function (c) { return c.url === ch.url; }), row);
+                return;
+            }
+            store.favs = store.favs.filter(function (c) { return c.url !== ch.url; });
+        }
+        else {
+            store.favs.push({ name: ch.name, url: ch.url, logo: ch.logo || '', group: ch.group || '' });
+        }
+        save();
+        renderRail();
+        refreshSaved();
+        if (view === 'fav') {
+            rebuildGroups();
+            applyFilter();
+        }
+    }
+    /* ---------- Sürükle-bırak sıralama ---------- */
+    function commitOrder() {
+        var l = userList(view);
+        if (!l)
+            return;
+        var order = __spreadArray([], __read(chList.querySelectorAll('.row')), false).map(function (r) { return r._ch; });
+        l.channels = order.concat(l.channels.slice(order.length));
+        shown = l.channels.slice();
+        renumber();
+        save();
+    }
+    function attachDrag(row, handle) {
+        handle.onclick = function (e) { return e.stopPropagation(); };
+        handle.onkeydown = function (e) {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            var up = e.key === 'ArrowUp';
+            var sib = up ? row.previousElementSibling : row.nextElementSibling;
+            if (!sib)
+                return;
+            chList.insertBefore(row, up ? sib : sib.nextElementSibling);
+            commitOrder();
+            handle.focus();
+            row.scrollIntoView({ block: 'nearest' });
+        };
+        handle.onpointerdown = function (e) {
+            if (e.button)
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            closePop();
+            row.classList.add('dragging');
+            document.body.classList.add('drag-on');
+            var y = e.clientY, raf = 0;
+            var tick = function () {
+                var lr = chList.getBoundingClientRect();
+                if (y < lr.top + 36)
+                    chList.scrollTop -= 14;
+                else if (y > lr.bottom - 36)
+                    chList.scrollTop += 14;
+                var after = __spreadArray([], __read(chList.querySelectorAll('.row')), false).find(function (r) {
+                    if (r === row)
+                        return false;
+                    var b = r.getBoundingClientRect();
+                    return y < b.top + b.height / 2;
+                });
+                if (after) {
+                    if (row.nextElementSibling !== after)
+                        chList.insertBefore(row, after);
+                }
+                else if (chList.lastElementChild !== row)
+                    chList.append(row);
+                raf = requestAnimationFrame(tick);
+            };
+            var mv = function (ev) { y = ev.clientY; };
+            var end = function () {
+                cancelAnimationFrame(raf);
+                document.removeEventListener('pointermove', mv);
+                document.removeEventListener('pointerup', end);
+                document.removeEventListener('pointercancel', end);
+                row.classList.remove('dragging');
+                document.body.classList.remove('drag-on');
+                commitOrder();
+            };
+            document.addEventListener('pointermove', mv);
+            document.addEventListener('pointerup', end);
+            document.addEventListener('pointercancel', end);
+            raf = requestAnimationFrame(tick);
+        };
+    }
+    /* ---------- Mükerrer temizleme ---------- */
+    function dedupe(chans, byName) {
+        var e_6, _a;
+        var seenU = new Set(), seenN = new Set(), out = [];
+        try {
+            for (var chans_1 = __values(chans), chans_1_1 = chans_1.next(); !chans_1_1.done; chans_1_1 = chans_1.next()) {
+                var c = chans_1_1.value;
+                var u = c.url.trim();
+                var n = (c.name || '').trim().toLocaleLowerCase('tr');
+                if (seenU.has(u) || (byName && seenN.has(n)))
+                    continue;
+                seenU.add(u);
+                seenN.add(n);
+                out.push(c);
+            }
+        }
+        catch (e_6_1) { e_6 = { error: e_6_1 }; }
+        finally {
+            try {
+                if (chans_1_1 && !chans_1_1.done && (_a = chans_1.return)) _a.call(chans_1);
+            }
+            finally { if (e_6) throw e_6.error; }
+        }
+        return out;
+    }
+    function dedupeDialog() {
+        var arr = currentChannels();
+        var byUrl = arr.length - dedupe(arr, false).length;
+        var byName = arr.length - dedupe(arr, true).length;
+        if (!byUrl && !byName)
+            return toast('Mükerrer kanal bulunamadı');
+        modal({
+            title: 'Mükerrer kanalları temizle',
+            confirmText: 'Temizle',
+            build: function (b) {
+                var opt = function (val, text, checked) { return el('label', { class: 'opt' }, el('input', __assign({ type: 'radio', name: 'dm', value: val }, (checked ? { checked: '' } : {}))), el('span', {}, text)); };
+                b.append(opt('url', 'Aynı bağlantıya sahip kanallar (' + byUrl + ' kanal silinir)', byUrl > 0), opt('name', 'Aynı bağlantı ya da aynı ada sahip kanallar (' + byName + ' kanal silinir)', byUrl === 0), el('p', { class: 'note small' }, 'Her tekrarda ilk kanal kalır. Sonradan “Geri al” ile geri alabilirsin.'));
+            },
+            onSubmit: function () {
+                var byN = dlg.querySelector('input[name=dm]:checked').value === 'name';
+                var before = arr.slice();
+                var out = dedupe(arr, byN);
+                setViewChannels(out);
+                refreshView();
+                toast((before.length - out.length) + ' mükerrer kanal silindi', { label: 'Geri al', fn: function () { setViewChannels(before); refreshView(); } });
+            }
+        });
+    }
+    /* ---------- Çalışmayan linkleri tarama ---------- */
+    var PROBE_MS = 12000, SCAN_CONC = 5;
+    function probe(url) {
+        return new Promise(function (resolve) {
+            var done = false, h = null, timer = 0;
+            var v = document.createElement('video');
+            v.muted = true;
+            v.preload = 'metadata';
+            var finish = function (r) {
+                if (done)
+                    return;
+                done = true;
+                clearTimeout(timer);
+                if (h) {
+                    try {
+                        h.destroy();
+                    }
+                    catch (e) { }
+                }
+                v.removeAttribute('src');
+                try {
+                    v.load();
+                }
+                catch (e) { }
+                resolve(r);
+            };
+            var direct = function () {
+                v.onloadedmetadata = function () { return finish('ok'); };
+                v.onerror = function () { return finish('dead'); };
+                v.src = url;
+            };
+            timer = setTimeout(function () { return finish('dead'); }, PROBE_MS);
+            if (isDirectUrl(url) || !(window.Hls && Hls.isSupported()))
+                return direct();
+            h = new Hls({ enableWorker: false });
+            var parsed = false;
+            h.on(Hls.Events.MANIFEST_PARSED, function () { parsed = true; finish('ok'); });
+            h.on(Hls.Events.ERROR, function (_, d) {
+                if (!d.fatal || done)
+                    return;
+                if (!parsed && /manifest(Parsing|Incompatible)/i.test(d.details || '')) {
+                    h.destroy();
+                    h = null;
+                    direct();
+                }
+                else
+                    finish('dead');
+            });
+            h.loadSource(url);
+            h.attachMedia(v);
+        });
+    }
+    var scan = null;
+    function updateScanUI() {
+        if (!scan) {
+            $('#scanbar').hidden = true;
+            return;
+        }
+        $('#scanbar').hidden = false;
+        $('#scanTxt').textContent = 'Taranıyor ' + scan.done + ' / ' + scan.total + ' · ' + scan.dead + ' çalışmıyor';
+        $('#scanFill').style.width = (scan.total ? scan.done / scan.total * 100 : 0) + '%';
+    }
+    var markRaf = 0;
+    function scheduleMark() {
+        if (markRaf)
+            return;
+        markRaf = requestAnimationFrame(function () { markRaf = 0; chList.querySelectorAll('.row').forEach(setRowHealth); });
+    }
+    function endScan(s, stopped) {
+        if (scan !== s)
+            return;
+        scan = null;
+        updateScanUI();
+        scheduleMark();
+        var msg = (stopped ? 'Tarama durduruldu: ' : 'Tarama bitti: ') + s.ok + ' çalışıyor, ' + s.dead + ' çalışmıyor';
+        toast(msg, s.dead ? { label: 'Çalışmayanları çıkar', fn: removeDead } : undefined);
+    }
+    function runScan(urls) {
+        return __awaiter(this, void 0, void 0, function () {
+            var s, i, worker;
+            var _this = this;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        s = scan = { cancelled: false, total: urls.length, done: 0, ok: 0, dead: 0 };
+                        updateScanUI();
+                        i = 0;
+                        worker = function () { return __awaiter(_this, void 0, void 0, function () {
+                            var u, r;
+                            return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0:
+                                        if (!(!s.cancelled && i < urls.length)) return [3 /*break*/, 2];
+                                        u = urls[i++];
+                                        return [4 /*yield*/, probe(u)];
+                                    case 1:
+                                        r = _a.sent();
+                                        if (s.cancelled)
+                                            return [2 /*return*/];
+                                        health.set(u, r);
+                                        s.done++;
+                                        if (r === 'ok')
+                                            s.ok++;
+                                        else
+                                            s.dead++;
+                                        updateScanUI();
+                                        scheduleMark();
+                                        return [3 /*break*/, 0];
+                                    case 2: return [2 /*return*/];
+                                }
+                            });
+                        }); };
+                        return [4 /*yield*/, Promise.all(Array.from({ length: Math.min(SCAN_CONC, urls.length) }, worker))];
+                    case 1:
+                        _a.sent();
+                        endScan(s, false);
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    $('#scanStop').onclick = function () { if (scan) {
+        var s = scan;
+        s.cancelled = true;
+        endScan(s, true);
+    } };
+    function scanDialog() {
+        var urls = __spreadArray([], __read(new Set(shown.map(function (c) { return c.url; }))), false);
+        if (!urls.length)
+            return toast('Taranacak kanal yok');
+        var partial = shown.length < currentChannels().length;
+        modal({
+            title: 'Çalışmayan linkleri tara',
+            confirmText: 'Taramayı başlat',
+            build: function (b) {
+                b.append(el('p', {}, urls.length + ' bağlantı denenecek' + (partial ? ' (arama ya da grup filtresine göre görünen kanallar)' : '') + '. Birkaç dakika sürebilir; bu sırada izlemeye devam edebilirsin.'), el('p', { class: 'note small' }, 'Tarama, yayının bu tarayıcıda açılıp açılamayacağını dener. Yanıt vermeyen, 12 saniyede açılmayan ya da CORS izni vermeyen bağlantılar “çalışmıyor” görünür. Hiçbir kanal kendiliğinden silinmez; sonucu görüp kendin karar verirsin.'));
+            },
+            onSubmit: function () { runScan(urls); }
+        });
+    }
+    function removeDead() {
+        var arr = currentChannels();
+        var dead = arr.filter(function (c) { return health.get(c.url) === 'dead'; });
+        if (!dead.length)
+            return toast('Çalışmıyor olarak işaretli kanal yok');
+        var before = arr.slice();
+        setViewChannels(arr.filter(function (c) { return health.get(c.url) !== 'dead'; }));
+        refreshView();
+        toast(dead.length + ' çalışmayan kanal çıkarıldı', { label: 'Geri al', fn: function () { setViewChannels(before); refreshView(); } });
+    }
+    /* ---------- Liste işlemleri menüsü (⋯) ---------- */
+    $('#viewMenu').onclick = function (e) {
+        var b = e.currentTarget;
+        var items = [];
+        if (scan)
+            items.push({ label: 'Taramayı durdur', fn: function () { return $('#scanStop').click(); } });
+        if (view === 'source' && source.url)
+            items.push({ label: 'Linkten güncelle', fn: refreshSource });
+        if (view === 'recent') {
+            items.push({ label: 'Geçmişi temizle', danger: true, fn: clearRecent });
+        }
+        else {
+            items.push({ label: 'Mükerrer kanalları temizle', fn: dedupeDialog });
+            if (!scan)
+                items.push({ label: 'Çalışmayan linkleri tara' + (filterActive() ? ' (görünenler)' : ''), fn: scanDialog });
+            var dead = currentChannels().filter(function (c) { return health.get(c.url) === 'dead'; }).length;
+            if (dead)
+                items.push({ label: 'Çalışmayanları çıkar (' + dead + ')', danger: true, fn: removeDead });
+        }
+        openMenu(b, items);
+    };
+    /* ---------- Ekranda bilgi (OSD) ---------- */
+    var osd = $('#osd');
+    var osdTimer;
+    function showOSD(_a) {
+        var num = _a.num, name = _a.name, group = _a.group;
+        $('#osdNum').textContent = num ? String(num) : '';
+        $('#osdName').textContent = name || '';
+        $('#osdGrp').textContent = group || '';
+        osd.classList.add('on');
+        clearTimeout(osdTimer);
+        osdTimer = setTimeout(function () { return osd.classList.remove('on'); }, 3500);
+    }
+    var numOf = function (ch) {
+        var i = currentChannels().findIndex(function (c) { return c.url === ch.url; });
+        return i < 0 ? '' : i + 1;
+    };
+    /* ---------- Oynatma ---------- */
+    var tc = $('#testcard'), loadingEl = $('#loading'), loadingTxt = $('#loadingTxt');
+    var stage = 'idle', attempt = 0, stallTimer = 0, retryTimer = 0;
+    function setStage(s, text) {
+        stage = s;
+        tc.hidden = !(s === 'idle' || s === 'error');
+        loadingEl.hidden = s !== 'loading';
+        if (s === 'loading')
+            loadingTxt.textContent = text || 'Bağlanıyor…';
+        $('#tcRetry').hidden = s !== 'error';
+        $('#tcResume').hidden = !(s === 'idle' && current);
+        $('#tcLoad').hidden = !(s === 'idle' && !current);
+        if (s === 'error') {
+            $('#tcTitle').textContent = 'Kanal açılamadı';
+            $('#tcText').textContent = 'Yayın yanıt vermiyor ya da biçimi desteklenmiyor. Tekrar deneyebilir ya da başka bir kanal seçebilirsin.';
+        }
+        else if (s === 'idle') {
+            if (current) {
+                $('#tcTitle').textContent = 'Kaldığın yerden devam et';
+                $('#tcText').textContent = current.name;
+            }
+            else {
+                $('#tcTitle').textContent = 'Sinyal yok';
+                $('#tcText').textContent = 'Soldan bir kanal seç ya da bir M3U dosyası yükle.';
+            }
+        }
+    }
+    function teardown() {
+        if (hls) {
+            hls.destroy();
+            hls = null;
+        }
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+    }
+    var clearStall = function () { clearTimeout(stallTimer); stallTimer = 0; };
+    function armStall(token, ms) {
+        clearStall();
+        stallTimer = setTimeout(function () { return fail(token); }, ms);
+    }
+    // Bağlantı koptu/takıldı: birkaç kez otomatik yeniden bağlan, olmazsa hata ekranı
+    function fail(token) {
+        if (token !== playToken || !current || retryTimer)
+            return;
+        clearStall();
+        teardown();
+        if (attempt < MAX_RETRY) {
+            attempt++;
+            setStage('loading', 'Yeniden bağlanıyor… (' + attempt + '/' + MAX_RETRY + ')');
+            retryTimer = setTimeout(function () { retryTimer = 0; if (token === playToken)
+                startPlayback(); }, 1500 * attempt);
+        }
+        else {
+            setStage('error');
+        }
+    }
+    function startPlayback() {
+        var ch = current;
+        if (!ch)
+            return;
+        clearStall();
+        var token = ++playToken;
+        teardown();
+        setStage('loading', attempt ? 'Yeniden bağlanıyor… (' + attempt + '/' + MAX_RETRY + ')' : undefined);
+        armStall(token, 20000);
+        var startDirect = function () { video.src = ch.url; video.play().catch(function () { }); };
+        if (!isDirectUrl(ch.url) && window.Hls && Hls.isSupported()) {
+            var h_1 = hls = new Hls({ enableWorker: true });
+            var parsed_1 = false, recovered_1 = false;
+            h_1.loadSource(ch.url);
+            h_1.attachMedia(video);
+            h_1.on(Hls.Events.MANIFEST_PARSED, function () { parsed_1 = true; video.play().catch(function () { }); });
+            h_1.on(Hls.Events.ERROR, function (_, d) {
+                if (!d.fatal || token !== playToken)
+                    return;
+                if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered_1) {
+                    recovered_1 = true;
+                    h_1.recoverMediaError();
+                    return;
+                }
+                if (!parsed_1) {
+                    // HLS olmayan biçim ya da CORS: tarayıcının kendi oynatıcısını dene
+                    if (hls === h_1) {
+                        h_1.destroy();
+                        hls = null;
+                    }
+                    startDirect();
+                }
+                else
+                    fail(token);
+            });
+        }
+        else {
+            startDirect();
+        }
+    }
+    function retryNow() {
+        if (!current)
+            return;
+        clearTimeout(retryTimer);
+        retryTimer = 0;
+        attempt = 0;
+        startPlayback();
+    }
+    $('#tcRetry').onclick = retryNow;
+    $('#tcResume').onclick = function () { if (current)
+        play(current); };
+    window.addEventListener('online', function () { if (current && stage === 'error')
+        retryNow(); });
+    function updateBack() {
+        $('#backBtn').disabled = !store.recent.some(function (c) { return !current || c.url !== current.url; });
+    }
+    function enableNow() {
+        ['#prevBtn', '#nextBtn', '#nowAdd', '#nowFav'].forEach(function (s) { $(s).disabled = false; });
+        $('#nowName').textContent = current.name;
+        $('#nowGrp').textContent = current.group || '';
+        document.title = current.name + ' · Kumanda';
+        setSavedIcon($('#nowAdd'), savedUrls.has(current.url));
+        setFavIcon($('#nowFav'), favUrls.has(current.url));
+    }
+    function pushRecent(ch) {
+        var c = { name: ch.name, url: ch.url, logo: ch.logo || '', group: ch.group || '' };
+        store.recent = __spreadArray([c], __read(store.recent.filter(function (x) { return x.url !== ch.url; })), false).slice(0, MAX_RECENT);
+        persist();
+        $('#recentCount').textContent = store.recent.length;
+    }
+    function play(ch) {
+        current = ch;
+        attempt = 0;
+        clearTimeout(retryTimer);
+        retryTimer = 0;
+        chList.querySelectorAll('.row').forEach(function (r) { return r.classList.toggle('active', r._ch.url === ch.url); });
+        enableNow();
+        $('#ovl').hidden = false;
+        app.classList.remove('drawer');
+        pushRecent(ch);
+        updateBack();
+        updateMediaSession(ch);
+        showOSD({ num: numOf(ch), name: ch.name, group: ch.group });
+        startPlayback();
+    }
+    video.addEventListener('playing', function () { clearStall(); attempt = 0; setStage('playing'); });
+    video.addEventListener('waiting', function () {
+        if (!current)
+            return;
+        if (stage !== 'loading')
+            setStage('loading', 'Arabelleğe alınıyor…');
+        armStall(playToken, 12000);
+    });
+    video.addEventListener('error', function () { if (current && video.getAttribute('src'))
+        fail(playToken); });
+    function step(dir) {
+        if (!shown.length)
+            return;
+        var i = current ? shown.findIndex(function (c) { return c.url === current.url; }) : -1;
+        i = i === -1 ? (dir > 0 ? 0 : shown.length - 1) : (i + dir + shown.length) % shown.length;
+        play(shown[i]);
+        revealChannel(shown[i], 'nearest');
+    }
+    function goBack() {
+        var prev = store.recent.find(function (c) { return !current || c.url !== current.url; });
+        if (!prev)
+            return toast('Dönülecek önceki kanal yok');
+        play(prev);
+        revealChannel(prev, 'nearest');
+    }
+    $('#prevBtn').onclick = function () { return step(-1); };
+    $('#nextBtn').onclick = function () { return step(1); };
+    $('#backBtn').onclick = goBack;
+    var nowAdd = $('#nowAdd');
+    nowAdd.setAttribute('data-pop-anchor', '');
+    nowAdd.onclick = function () { if (current)
+        openPicker(nowAdd, [current], refreshSaved); };
+    $('#nowFav').onclick = function () { if (current)
+        toggleFav(current); };
+    /* ---------- Tam ekran, PiP, kalite/ses/altyazı ---------- */
+    var fsEl = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+    function toggleFS() {
+        if (fsEl()) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            return;
+        }
+        if (screenEl.requestFullscreen)
+            screenEl.requestFullscreen().catch(function () { });
+        else if (screenEl.webkitRequestFullscreen)
+            screenEl.webkitRequestFullscreen();
+        else if (video.webkitEnterFullscreen)
+            video.webkitEnterFullscreen();
+    }
+    // Tam ekranda açılır menü ve bildirim görünsün diye tam ekran öğesinin içine taşınır
+    function onFsChange() {
+        closePop();
+        (fsEl() || document.body).append(pop, $('#toast'));
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    $('#fsBtn').onclick = toggleFS;
+    video.addEventListener('dblclick', function (e) { e.preventDefault(); toggleFS(); });
+    var pipSupported = !!(document.pictureInPictureEnabled ||
+        (video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode('picture-in-picture')));
+    $('#pipBtn').hidden = !pipSupported;
+    function togglePiP() {
+        return __awaiter(this, void 0, void 0, function () {
+            var e_7;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        _a.trys.push([0, 6, , 7]);
+                        if (!document.pictureInPictureElement) return [3 /*break*/, 2];
+                        return [4 /*yield*/, document.exitPictureInPicture()];
+                    case 1:
+                        _a.sent();
+                        return [3 /*break*/, 5];
+                    case 2:
+                        if (!document.pictureInPictureEnabled) return [3 /*break*/, 4];
+                        return [4 /*yield*/, video.requestPictureInPicture()];
+                    case 3:
+                        _a.sent();
+                        return [3 /*break*/, 5];
+                    case 4:
+                        if (video.webkitSupportsPresentationMode) {
+                            video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+                        }
+                        else
+                            toast('Bu tarayıcı Picture-in-Picture desteklemiyor');
+                        _a.label = 5;
+                    case 5: return [3 /*break*/, 7];
+                    case 6:
+                        e_7 = _a.sent();
+                        toast('Picture-in-Picture başlatılamadı. Önce yayının oynamaya başlamasını bekle.');
+                        return [3 /*break*/, 7];
+                    case 7: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    $('#pipBtn').onclick = togglePiP;
+    var levelLabel = function (l) {
+        var kb = l.bitrate ? Math.round(l.bitrate / 1000) + ' kb/s' : '';
+        return l.height ? l.height + 'p' + (kb ? ' · ' + kb : '') : (kb || 'Seviye');
+    };
+    var trackLabel = function (t, i) { return t.name || t.label || (t.lang || t.language ? String(t.lang || t.language).toUpperCase() : 'Parça ' + (i + 1)); };
+    function openSettings(anchor) {
+        if (!pop.hidden && pop._anchor === anchor)
+            return closePop();
+        var wrap = el('div');
+        var count = 0;
+        var section = function (title, rows) {
+            wrap.append(el('div', { class: 'pop-title' }, title));
+            var box = el('div', { class: 'pick-list' });
+            rows.forEach(function (r) {
+                var b = el('button', { type: 'button', class: 'pick-item' + (r.on ? ' on' : '') }, el('span', { class: 'nm' }, r.label), icon('check'));
+                b.onclick = function () { r.fn(); closePop(); };
+                box.append(b);
+            });
+            wrap.append(box);
+            count++;
+        };
+        // Kalite
+        if (hls && hls.levels && hls.levels.length > 1) {
+            var auto_1 = hls.autoLevelEnabled;
+            var cur = hls.levels[hls.currentLevel];
+            var lv = hls.levels.map(function (l, i) { return ({ l: l, i: i }); })
+                .sort(function (a, b) { return (b.l.height || 0) - (a.l.height || 0) || (b.l.bitrate || 0) - (a.l.bitrate || 0); });
+            section('Kalite', __spreadArray([
+                { label: 'Otomatik' + (auto_1 && cur ? ' (' + levelLabel(cur) + ')' : ''), on: auto_1, fn: function () { hls.currentLevel = -1; } }
+            ], __read(lv.map(function (x) { return ({ label: levelLabel(x.l), on: !auto_1 && hls.currentLevel === x.i, fn: function () { hls.currentLevel = x.i; } }); })), false));
+        }
+        // Ses
+        var hAudio = hls && hls.audioTracks ? hls.audioTracks : [];
+        var nAudio = !hls && video.audioTracks ? __spreadArray([], __read(video.audioTracks), false) : [];
+        if (hAudio.length > 1) {
+            section('Ses', hAudio.map(function (t, i) { return ({ label: trackLabel(t, i), on: hls.audioTrack === i, fn: function () { hls.audioTrack = i; } }); }));
+        }
+        else if (nAudio.length > 1) {
+            section('Ses', nAudio.map(function (t, i) { return ({ label: trackLabel(t, i), on: t.enabled, fn: function () { nAudio.forEach(function (x, j) { x.enabled = j === i; }); } }); }));
+        }
+        // Altyazı
+        var hSub = hls && hls.subtitleTracks ? hls.subtitleTracks : [];
+        var nSub = __spreadArray([], __read(video.textTracks), false).filter(function (t) { return t.kind === 'subtitles' || t.kind === 'captions'; });
+        if (hSub.length) {
+            var off_1 = hls.subtitleTrack === -1 || hls.subtitleDisplay === false;
+            section('Altyazı', __spreadArray([
+                { label: 'Kapalı', on: off_1, fn: function () { hls.subtitleTrack = -1; } }
+            ], __read(hSub.map(function (t, i) { return ({ label: trackLabel(t, i), on: !off_1 && hls.subtitleTrack === i, fn: function () { hls.subtitleTrack = i; hls.subtitleDisplay = true; } }); })), false));
+        }
+        else if (nSub.length) {
+            var off = !nSub.some(function (t) { return t.mode === 'showing'; });
+            section('Altyazı', __spreadArray([
+                { label: 'Kapalı', on: off, fn: function () { return nSub.forEach(function (t) { t.mode = 'disabled'; }); } }
+            ], __read(nSub.map(function (t, i) { return ({ label: trackLabel(t, i), on: t.mode === 'showing', fn: function () { return nSub.forEach(function (x, j) { x.mode = j === i ? 'showing' : 'disabled'; }); } }); })), false));
+        }
+        if (!count)
+            wrap.append(el('div', { class: 'pop-title' }, 'Yayın ayarları'), el('div', { class: 'pop-empty' }, 'Bu yayında seçilebilir kalite, ses ya da altyazı yok.'));
+        showPop(anchor, wrap);
+    }
+    $('#setBtn').onclick = function (e) { return openSettings(e.currentTarget); };
+    // Oynatıcı üstündeki düğmeler fare/dokunuşla görünür, birkaç saniye sonra gizlenir
+    var uiTimer;
+    function poke() {
+        screenEl.classList.add('ui');
+        clearTimeout(uiTimer);
+        uiTimer = setTimeout(function () {
+            if (!pop.hidden && pop._anchor && screenEl.contains(pop._anchor))
+                return poke();
+            screenEl.classList.remove('ui');
+        }, 3000);
+    }
+    ['pointermove', 'pointerdown'].forEach(function (t) { return screenEl.addEventListener(t, poke, { passive: true }); });
+    // Kulaklık/bildirim paneli tuşları ve PiP penceresi için kanal değiştirme
+    function updateMediaSession(ch) {
+        if (!('mediaSession' in navigator))
+            return;
+        try {
+            var art = ch.logo && /^https?:/i.test(ch.logo) ? [{ src: ch.logo }] : [];
+            navigator.mediaSession.metadata = new MediaMetadata({ title: ch.name, artist: ch.group || 'Kumanda', artwork: art });
+        }
+        catch (e) { }
+    }
+    if ('mediaSession' in navigator) {
+        try {
+            navigator.mediaSession.setActionHandler('previoustrack', function () { return step(-1); });
+            navigator.mediaSession.setActionHandler('nexttrack', function () { return step(1); });
+        }
+        catch (e) { }
+    }
+    /* ---------- Klavye kısayolları ---------- */
+    var numBuf = '', numTimer = 0;
+    function commitNum() {
+        clearTimeout(numTimer);
+        var n = parseInt(numBuf, 10);
+        numBuf = '';
+        var arr = currentChannels();
+        if (n >= 1 && n <= arr.length) {
+            play(arr[n - 1]);
+            revealChannel(arr[n - 1], 'nearest');
+        }
+    }
+    function typeDigit(d) {
+        numBuf = (numBuf + d).slice(-5);
+        var ch = currentChannels()[parseInt(numBuf, 10) - 1];
+        showOSD({ num: numBuf, name: ch ? ch.name : 'Böyle bir kanal yok', group: ch ? ch.group : '' });
+        clearTimeout(numTimer);
+        numTimer = setTimeout(commitNum, 1400);
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || dlg.open)
+            return;
+        var t = e.target;
+        var typing = t && t.matches && t.matches('input,textarea,select,[contenteditable="true"]');
+        if (typing)
+            return;
+        var k = e.key;
+        if (k === '/') {
+            e.preventDefault();
+            app.classList.remove('drawer');
+            searchEl.focus();
+            searchEl.select();
+            return;
+        }
+        if (e.repeat && !/^Arrow/.test(k))
+            return;
+        if (/^[0-9]$/.test(k)) {
+            e.preventDefault();
+            typeDigit(k);
+            return;
+        }
+        if (k === 'Enter' && numBuf) {
+            e.preventDefault();
+            commitNum();
+            return;
+        }
+        switch (k) {
+            case 'ArrowUp':
+                e.preventDefault();
+                step(-1);
+                break;
+            case 'ArrowDown':
+                e.preventDefault();
+                step(1);
+                break;
+            case 'b':
+            case 'B':
+            case 'Backspace':
+                e.preventDefault();
+                goBack();
+                break;
+            case 'f':
+            case 'F':
+                e.preventDefault();
+                toggleFS();
+                break;
+            case 'm':
+            case 'M':
+                e.preventDefault();
+                video.muted = !video.muted;
+                showOSD({ name: video.muted ? 'Sessiz' : 'Ses açık' });
+                break;
+            case 'p':
+            case 'P':
+                e.preventDefault();
+                if (pipSupported)
+                    togglePiP();
+                break;
+            case 's':
+            case 'S':
+                if (current) {
+                    e.preventDefault();
+                    toggleFav(current);
+                }
+                break;
+            case '?':
+                e.preventDefault();
+                helpDialog();
+                break;
+        }
+    });
+    /* ---------- Başlangıç ---------- */
+    function restoreLast() {
+        var c = store.recent[0];
+        if (!c)
+            return;
+        current = c;
+        enableNow();
+        updateBack();
+    }
+    function boot() {
+        return __awaiter(this, void 0, void 0, function () {
+            var s, v;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        restoreLast();
+                        setStage('idle');
+                        renderRail();
+                        return [4 /*yield*/, kvGet('source')];
+                    case 1:
+                        s = _a.sent();
+                        if (!sourceTouched && s && Array.isArray(s.channels)) {
+                            source = { name: s.name || 'Yüklenen kanallar', channels: s.channels, url: s.url || '', proxy: s.proxy || '' };
+                        }
+                        v = store.view;
+                        setView(v === 'source' || v === 'fav' || v === 'recent' || listById(v) ? v : 'source');
+                        if (current)
+                            revealChannel(current, 'center');
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    boot();
+})();
+</script>
+</body>
+</html>
